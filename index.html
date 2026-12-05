@@ -142,11 +142,48 @@ document.getElementById('nav').addEventListener('click',e=>{const b=e.target.clo
 function syncType(){const wet=val('hireType')==='wet';document.getElementById('hoursField').classList.toggle('hidden',!wet);document.getElementById('daysField').classList.toggle('hidden',wet);document.getElementById('customDaysField').classList.toggle('hidden',wet||val('days')!=='custom');calcJob()}
 document.getElementById('hireType').addEventListener('change',syncType);document.getElementById('days').addEventListener('change',syncType);
 ['hours','customDays','travel','attachment','other','discount'].forEach(id=>document.getElementById(id).addEventListener('input',calcJob));
-function jobAmount(){const s=db.settings;let base=0;if(val('hireType')==='wet'){let h=Math.max(s.minHours,Number(val('hours'))||s.minHours);base=h*s.wet}else{let d=val('days');base=d==='1'?s.dry1:d==='3'?s.dry3:d==='7'?s.dry7:Math.max(1,num('customDays'))*s.dry1}return Math.max(0,base+num('travel')+num('attachment')+num('other')-num('discount'))}
-function calcJob(){if(!document.getElementById('jobTotal'))return;const wet=val('hireType')==='wet';const h=Math.max(db.settings.minHours,Number(val('hours'))||db.settings.minHours);document.getElementById('jobTotal').textContent=money(jobAmount());document.getElementById('rateLabel').textContent=wet?money(db.settings.wet)+'/hr':(val('days')==='3'?money(db.settings.dry3):val('days')==='7'?money(db.settings.dry7):money(db.settings.dry1));document.getElementById('priceNote').textContent=wet?'Wet hire: '+h+' hours × '+money(db.settings.wet)+'. Minimum '+db.settings.minHours+' hours.':'Dry hire price based on selected hire duration.'}
+function editingJob(){return db.jobs.find(j=>j.id===val('jobId'));}
+function lockedWetPrice(job){return job?.type==='wet'&&Boolean(job.quoteId);}
+function jobAmount(){
+ const existing=editingJob();
+ if(lockedWetPrice(existing))return existing.total;
+ const s=db.settings;let base=0;if(val('hireType')==='wet'){let h=Math.max(s.minHours,Number(val('hours'))||s.minHours);base=h*s.wet}else{let d=val('days');base=d==='1'?s.dry1:d==='3'?s.dry3:d==='7'?s.dry7:Math.max(1,num('customDays'))*s.dry1}return Math.max(0,base+num('travel')+num('attachment')+num('other')-num('discount'))}
+function calcJob(){if(!document.getElementById('jobTotal'))return;const wet=val('hireType')==='wet';const h=Math.max(db.settings.minHours,Number(val('hours'))||db.settings.minHours);const locked=lockedWetPrice(editingJob());
+ document.getElementById('hireType').disabled=locked;
+ for(const id of ['travel','attachment','other','discount'])document.getElementById(id).readOnly=locked;
+ document.getElementById('jobTotal').textContent=money(jobAmount());
+ if(locked){
+  document.getElementById('rateLabel').textContent='Accepted quote total';
+  document.getElementById('priceNote').textContent='This job keeps its agreed quote price.';
+  return;
+ }
+ document.getElementById('rateLabel').textContent=wet?money(db.settings.wet)+'/hr':(val('days')==='3'?money(db.settings.dry3):val('days')==='7'?money(db.settings.dry7):money(db.settings.dry1));document.getElementById('priceNote').textContent=wet?'Wet hire: '+h+' hours × '+money(db.settings.wet)+'. Minimum '+db.settings.minHours+' hours.':'Dry hire price based on selected hire duration.'}
 function resetJob(){document.getElementById('jobForm').reset();document.getElementById('jobId').value='';document.getElementById('jobDate').value=dateToday();document.getElementById('hours').value=db.settings.minHours;document.getElementById('jobFormTitle').textContent='Record a new job';syncType()}
-document.getElementById('jobForm').addEventListener('submit',e=>{e.preventDefault();let wet=val('hireType')==='wet';let hrs=Math.max(db.settings.minHours,Number(val('hours'))||db.settings.minHours);let id=val('jobId')||crypto.randomUUID();let job={id,customer:val('customer').trim(),phone:val('phone'),date:val('jobDate'),type:val('hireType'),hours:wet?hrs:null,days:wet?null:(val('days')==='custom'?num('customDays'):Number(val('days'))),travel:num('travel'),attachment:num('attachment'),other:num('other'),discount:num('discount'),location:val('location'),notes:val('notes'),total:jobAmount(),paid:false,created:new Date().toISOString()};const i=db.jobs.findIndex(x=>x.id===id);if(i>=0)db.jobs[i]={...db.jobs[i],...job,paid:db.jobs[i].paid,created:db.jobs[i].created};else db.jobs.unshift(job);persist();resetJob();show('jobs')});
-function editJob(id){let j=db.jobs.find(x=>x.id===id);if(!j)return;show('newjob');document.getElementById('jobId').value=j.id;['customer','phone','jobDate','location','notes'].forEach(k=>document.getElementById(k).value=j[k]||'');document.getElementById('hireType').value=j.type;document.getElementById('hours').value=j.hours||db.settings.minHours;document.getElementById('days').value=[1,3,7].includes(j.days)?String(j.days):'custom';document.getElementById('customDays').value=j.days||2;['travel','attachment','other','discount'].forEach(k=>document.getElementById(k).value=j[k]||0);document.getElementById('jobFormTitle').textContent='Edit job';syncType()}
+document.getElementById('jobForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const existing=editingJob();
+ const wet=val('hireType')==='wet';
+ const hours=Math.max(db.settings.minHours,Number(val('hours'))||db.settings.minHours);
+ const details={
+  customer:val('customer').trim(),phone:val('phone'),date:val('jobDate'),
+  location:val('location'),notes:val('notes')
+ };
+ if(lockedWetPrice(existing)){
+  Object.assign(existing,details,{hours});
+ }else{
+  const job={
+   ...details,id:existing?.id||crypto.randomUUID(),type:val('hireType'),hours:wet?hours:null,
+   days:wet?null:(val('days')==='custom'?num('customDays'):Number(val('days'))),
+   travel:num('travel'),attachment:num('attachment'),
+   other:num('other'),discount:num('discount'),total:jobAmount(),
+   paid:existing?.paid??false,created:existing?.created??new Date().toISOString()
+  };
+  if(existing)Object.assign(existing,job);
+  else db.jobs.unshift(job);
+ }
+ persist();resetJob();show('jobs');
+});
+function editJob(id){let j=db.jobs.find(x=>x.id===id);if(!j)return;show('newjob');document.getElementById('jobId').value=j.id;['customer','phone','jobDate','location','notes'].forEach(k=>document.getElementById(k).value=(k==='jobDate'?j.date:j[k])||'');document.getElementById('hireType').value=j.type;document.getElementById('hours').value=j.hours||db.settings.minHours;document.getElementById('days').value=[1,3,7].includes(j.days)?String(j.days):'custom';document.getElementById('customDays').value=j.days||2;['travel','attachment','other','discount'].forEach(k=>document.getElementById(k).value=j[k]||0);document.getElementById('jobFormTitle').textContent='Edit job';syncType()}
 function deleteJob(id){if(db.handover?.[id])return alert('This job has a hire record and cannot be deleted.');const j=db.jobs.find(x=>x.id===id);if(!j)return;if(confirm('Delete this job record? '+(j.paid?'WARNING: this removes recorded paid income. ':'' )+(j.quoteId?'The associated quote will remain. ':''))){if(j.quoteId){db.deletedJobQuoteIds=[...new Set([...(db.deletedJobQuoteIds||[]),j.quoteId])]}db.jobs=db.jobs.filter(x=>x.id!==id);persist()}}
 function saveInvoiceSettings(){db.settings.invoice={abn:val('invABN').trim(),accountName:val('invAccountName').trim(),bsb:val('invBSB').trim(),account:val('invAccount').trim(),terms:Math.max(0,Math.min(90,num('invTerms')))};persist();alert('Invoice details saved.')}
 function prepareInvoice(id){const j=db.jobs.find(x=>x.id===id);if(!j)return;if(j.paid){alert('This job is already paid. Receipt support is not yet available.');return}if(db.settings.gst){alert('GST invoice support is not yet available.');return}const q=db.quotes.find(x=>x.apiId&&x.apiId===j.quoteId);const due=new Date();due.setDate(due.getDate()+(db.settings.invoice?.terms??7));const values={invJob:j.id,invCustomer:j.customer,invEmail:j.email||q?.email||'',invJobDate:j.date,invDescription:j.type==='wet'?'Wet hire - '+j.hours+' hours':'Dry hire - '+j.days+' days',invTotal:j.total,invDate:dateToday(),invDue:due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0')};for(const [k,v] of Object.entries(values))document.getElementById(k).value=v;show('invoices');document.getElementById('invoiceEditor').hidden=false;}
@@ -189,13 +226,19 @@ const deletingQuotes=new Set();
  async function deleteQuote(id){
   const q=db.quotes.find(x=>x.id===id);
   if(!q||deletingQuotes.has(id))return;
-  if(!confirm('Delete '+q.quoteNumber+' for '+q.customer+'? The customer link will stop working.'))return;
   const linked=q.apiId?db.jobs.filter(j=>j.quoteId===q.apiId):[];
-  const removeJobs=linked.length>0&&confirm('Also delete '+linked.length+' associated job(s)? '+(linked.some(j=>j.paid)?'WARNING: includes paid income. ':'')+'Cancel keeps the jobs.');
+  const keepJobs=linked.some(j=>db.handover?.[j.id]);
+  if(!confirm('Delete '+q.quoteNumber+' for '+q.customer+'? The customer link will stop working.'+(keepJobs?' Jobs with hire records will be kept.':'')))return;
+  const deleteLinked=linked.length>0&&!keepJobs&&confirm('Also delete '+linked.length+' associated job(s)? '+(linked.some(j=>j.paid)?'WARNING: includes paid income. ':'')+'Cancel keeps the jobs.');
   deletingQuotes.add(id);
   try{
    if(q.apiId)await apiCall('/api/quotes/'+encodeURIComponent(q.apiId),{method:'DELETE'});
-   db.quotes=db.quotes.filter(x=>x.id!==id);if(removeJobs)db.jobs=db.jobs.filter(j=>!linked.some(x=>x.id===j.id));persist();renderQuotes();
+   db.quotes=db.quotes.filter(x=>x.id!==id);
+   if(deleteLinked&&!linked.some(j=>db.handover?.[j.id])){
+    db.jobs=db.jobs.filter(j=>!linked.some(x=>x.id===j.id));
+    db.deletedJobQuoteIds=[...new Set([...(db.deletedJobQuoteIds||[]),q.apiId])];
+   }
+   persist();renderQuotes();
   }catch(err){alert('Could not delete quote: '+err.message)}
   finally{deletingQuotes.delete(id)}
  }
