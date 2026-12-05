@@ -216,6 +216,29 @@ class HireFlows(unittest.TestCase):
         expect(first.locator("#mExpenses")).to_have_text("$0.00")
         expect(first.locator("#mJobs")).to_have_text("0")
 
+    def test_standard_excess_rate_and_booking_override(self):
+        page, _ = self.open_staff_app()
+        self.go(page, "settings")
+        self.fill(page, setDry1="420", setExcessRate="")
+        page.get_by_role("button", name="Save rates & settings").click()
+        job_id = self.create_job(page, dry=True)
+        self.choose_handover(page, job_id)
+        rate = page.locator("#dhExcessRate")
+        expect(rate).to_have_value("50")
+        expect(rate).to_have_attribute("inputmode", "decimal")
+        rate.tap()
+        expect(rate).to_be_focused()
+        rate.fill("")
+        page.reload()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        expect(rate).to_have_value("50")
+        rate.fill("62.5")
+        page.reload()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        expect(rate).to_have_value("62.5")
+
     def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
         page, access = self.open_staff_app()
         job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"))
@@ -224,7 +247,8 @@ class HireFlows(unittest.TestCase):
         expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
         self.wait_for_sync(page)
         self.choose_handover(page, job_id)
-        self.fill(page, dhOut="2026-12-05T09:15", dhHeld="500", dhStart="120", dhExcessRate="50")
+        self.fill(page, dhOut="2026-12-05T09:15", dhHeld="500", dhStart="120")
+        expect(page.locator("#dhExcessRate")).to_have_value("50")
         expect(page.locator("#dhDue")).to_have_value("2026-12-08T09:15")
         self.fill(page, dhDue="2026-12-08T10:15")
         page.get_by_role("button", name="Continue to collection").click()
@@ -270,6 +294,7 @@ class HireFlows(unittest.TestCase):
         signed = self.json_api(f"/api/signed-handovers/{job_id}")["record"]
         returned = self.json_api(f"/api/hire-returns/{job_id}")["record"]
         self.assertEqual(signed["due"], "2026-12-08T10:15")
+        self.assertEqual(signed["excessRate"], 50)
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
         pdf = self.json_api(f"/api/signed-handovers/{job_id}/pdf")["pdf"]
         self.assertGreaterEqual(self.command("pdf-pages", pdf=pdf), 1)
