@@ -121,6 +121,18 @@ class ReliabilityTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
         return self.page.evaluate("key => JSON.parse(localStorage.getItem(key))", KEY)
 
+    def test_recorded_excess_rate_stays_locked_and_missing_rates_stay_blank(self):
+        for status, saved_rate, displayed in [("out", None, ""), ("returned", 68, "68"), ("out", 0, "0")]:
+            with self.subTest(status=status, rate=saved_rate):
+                handover = {**SIGNED, "status": status, "excessRate": saved_rate}
+                self.open_app([DRY_JOB], handovers={DRY_JOB["id"]: handover})
+                self.open_return()
+                self.page.get_by_role("button", name="1. Booking").click()
+                rate = self.page.locator("#dhExcessRate")
+                self.assertTrue(rate.is_disabled())
+                self.assertEqual(rate.input_value(), displayed)
+                self.assertEqual(self.stored()["handover"][DRY_JOB["id"]], handover)
+
     def test_return_draft_reloads_and_survives_failed_submission(self):
         self.open_app([DRY_JOB], handovers={DRY_JOB["id"]: SIGNED})
         self.open_return()

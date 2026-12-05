@@ -1,0 +1,356 @@
+"""Browser tests for the private app and customer quote site, backed by an in-memory Worker."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = "https://app.kmlminiloaders.com.au"
+QUOTES = "https://quotes.kmlminiloaders.com.au"
+CUSTOMER = "Synthetic Hire Customer"
+EMAIL = "hirer@example.invalid"
+
+
+class HireFlows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.playwright = sync_playwright().start()
+        cls.addClassCleanup(cls.playwright.stop)
+        cls.browser = cls.playwright.chromium.launch(
+            executable_path=os.environ.get("KML_CHROMIUM_PATH"),
+            args=["--host-resolver-rules=MAP * ~NOTFOUND"],
+        )
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.worker = subprocess.Popen(
+            ["node", "tests/support/worker_bridge.mjs"],
+            cwd=ROOT, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        )
+        self.addCleanup(self.close_worker)
+        self.assertEqual(json.loads(self.worker.stdout.readline()), {"ready": True})
+        self.dialogs = []
+        self.errors = []
+        self.blocked_urls = []
+        self.addCleanup(self.assert_isolated)
+
+    def close_worker(self):
+        self.worker.stdin.close()
+        try:
+            self.worker.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.worker.kill()
+            self.worker.wait()
+        self.worker.stdout.close()
+
+    def command(self, operation, **params):
+        self.worker.stdin.write(json.dumps({"operation": operation, **params}) + "\n")
+        self.worker.stdin.flush()
+        line = self.worker.stdout.readline()
+        if not line:
+            raise AssertionError("The isolated Worker stopped responding")
+        response = json.loads(line)
+        if "error" in response:
+            raise AssertionError(response["error"])
+        return response["result"]
+
+    def assert_isolated(self):
+        self.assertEqual(self.errors, [])
+        self.assertEqual(self.blocked_urls, [])
+        self.assertEqual(self.command("unexpected"), [])
+
+    def new_page(self, *, width=390, session="valid"):
+        context = self.browser.new_context(
+            viewport={"width": width, "height": 844},
+            is_mobile=width < 700, has_touch=width < 700,
+            timezone_id="Australia/Perth", service_workers="block",
+        )
+        self.addCleanup(context.close)
+        access = {"session": session}
+
+        def dispatch(route):
+            request = route.request
+            parts = urlsplit(request.url)
+            if f"{parts.scheme}://{parts.netloc}" not in (APP, QUOTES):
+                self.blocked_urls.append(request.url)
+                route.abort()
+                return
+            result = self.command("request", url=request.url, options={
+                "method": request.method,
+                "headers": request.all_headers(),
+                "body": request.post_data,
+                "session": access["session"],
+            })
+            route.fulfill(status=result["status"], headers=result["headers"], body=result["body"])
+
+        context.route("**/*", dispatch)
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: self.errors.append(str(error)))
+        page.on("dialog", self.accept_dialog)
+        return page, access
+
+    def accept_dialog(self, dialog):
+        self.dialogs.append(dialog.message)
+        if dialog.type == "prompt":
+            value = "Cash" if "Payment method" in dialog.message else dialog.default_value
+            dialog.accept(value)
+        else:
+            dialog.accept()
+
+    def open_staff_app(self, **options):
+        page, access = self.new_page(**options)
+        response = page.goto(APP + "/")
+        self.assertEqual(response.status, 200)
+        self.wait_for_sync(page)
+        return page, access
+
+    def wait_for_sync(self, page):
+        expect(page.locator("#ledgerBanner")).to_contain_text("Cloud synced", timeout=9000)
+
+    @staticmethod
+    def go(page, view):
+        page.locator(f"button[data-view={view}]").click()
+
+    @staticmethod
+    def fill(page, **fields):
+        for field, value in fields.items():
+            page.locator("#" + field).fill(value)
+
+    def create_job(self, page, *, dry=False, days="1", attachment_values=()):
+        self.go(page, "newjob")
+        page.locator("#hireType").select_option("dry" if dry else "wet")
+        self.fill(page, customer=CUSTOMER)
+        if dry:
+            page.locator("#days").select_option(days)
+            for value in attachment_values:
+                page.locator(f'input[name="jAttachmentPick"][value="{value}"]').check()
+        page.get_by_role("button", name="Save job").click()
+        expect(page.locator("#jobsTable")).to_contain_text(CUSTOMER)
+        self.wait_for_sync(page)
+        return self.json_api("/api/ledger")["record"]["jobs"][0]["id"]
+
+    def json_api(self, path):
+        result = self.command("request", url=APP + path, options={})
+        self.assertEqual(result["status"], 200)
+        return json.loads(result["body"])
+
+    def choose_handover(self, page, job_id):
+        self.go(page, "dryhire")
+        page.locator("#dhJob").select_option(job_id)
+
+    def test_access_denies_an_expired_session_and_login_survives_refresh(self):
+        page, access = self.new_page(session="expired")
+        self.assertEqual(page.goto(APP + "/").status, 401)
+        access["session"] = "valid"
+        self.assertEqual(page.reload().status, 200)
+        self.wait_for_sync(page)
+        self.assertEqual(page.reload().status, 200)
+        self.wait_for_sync(page)
+
+    def test_quote_email_without_mobile_and_customer_acceptance(self):
+        page, _ = self.open_staff_app()
+        self.go(page, "quotes")
+        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qHours="3", qKm="40",
+                  qDescription="Synthetic site levelling")
+        expect(page.locator("#qTotal")).to_have_text("$450.00")
+        page.get_by_role("button", name="Save quote").click()
+        row = page.locator("#quotesTable tr").filter(has_text=CUSTOMER)
+        expect(row).to_contain_text("Draft")
+        page.get_by_role("button", name="Send quote").click()
+        try:
+            expect(row).to_contain_text("Sent", timeout=4500)
+        except AssertionError as error:
+            raise AssertionError(f"Email-only quote did not send. App messages: {self.dialogs}") from error
+
+        [quote_mail] = self.command("outbox")
+        self.assertEqual(quote_mail["to"], [EMAIL])
+        self.assertNotIn("130.00", quote_mail["text"])
+        link = next(part for part in quote_mail["text"].split() if part.startswith(QUOTES + "/q/"))
+        customer, _ = self.new_page(session="none")
+        customer.goto(link)
+        expect(customer.locator("body")).to_contain_text("$450.00")
+        expect(customer.locator("body")).not_to_contain_text("130.00")
+        customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[name="agree"]').check()
+        customer.get_by_role("button", name="Accept quote").click()
+        expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        page.get_by_role("button", name="Refresh", exact=False).click()
+        expect(row).to_contain_text("Accepted")
+        self.wait_for_sync(page)
+        jobs = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual([(job["customer"], job["total"]) for job in jobs], [(CUSTOMER, 450)])
+        self.assertEqual([mail["to"] for mail in self.command("outbox")],
+                         [[EMAIL], ["owner@example.invalid"], [EMAIL]])
+
+    def test_paid_jobs_and_expenses_update_dashboard_and_sync_between_devices(self):
+        first, _ = self.open_staff_app()
+        self.create_job(first)
+        self.go(first, "expenses")
+        self.fill(first, expenseDescription="Synthetic fuel", expenseAmount="80", expenseBusinessUse="50")
+        first.get_by_role("button", name="Save expense").click()
+        self.wait_for_sync(first)
+        self.go(first, "jobs")
+        first.get_by_role("button", name="Mark paid").click()
+        expect(first.get_by_role("button", name="Paid", exact=True)).to_be_visible()
+        self.wait_for_sync(first)
+
+        second, _ = self.open_staff_app(width=768)
+        expect(second.locator("#dashboard .notice")).to_contain_text("Jobs and expenses sync")
+        expect(second.locator("#mIncome")).to_have_text("$260.00")
+        expect(second.locator("#mOutstanding")).to_have_text("$0.00")
+        expect(second.locator("#tExpenses")).to_have_text("$40.00")
+        self.go(second, "expenses")
+        second.locator("#expensesTable").get_by_role("button", name="Delete").click()
+        self.wait_for_sync(second)
+        self.go(second, "jobs")
+        second.locator("#jobsTable").get_by_role("button", name="Delete").click()
+        self.wait_for_sync(second)
+        first.reload()
+        self.wait_for_sync(first)
+        expect(first.locator("#mIncome")).to_have_text("$0.00")
+        expect(first.locator("#mExpenses")).to_have_text("$0.00")
+        expect(first.locator("#mJobs")).to_have_text("0")
+
+    def test_standard_excess_rate_and_booking_override(self):
+        page, _ = self.open_staff_app()
+        self.go(page, "settings")
+        self.fill(page, setDry1="420", setExcessRate="")
+        page.get_by_role("button", name="Save rates & settings").click()
+        job_id = self.create_job(page, dry=True)
+        self.choose_handover(page, job_id)
+        rate = page.locator("#dhExcessRate")
+        expect(rate).to_have_value("50")
+        expect(rate).to_have_attribute("inputmode", "decimal")
+        rate.tap()
+        expect(rate).to_be_focused()
+        rate.fill("")
+        page.reload()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        expect(rate).to_have_value("50")
+        rate.fill("62.5")
+        page.reload()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        expect(rate).to_have_value("62.5")
+
+    def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
+        page, access = self.open_staff_app()
+        job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"))
+        expect(page.locator("#jobsTable")).to_contain_text("$1,285.00")
+        page.get_by_role("button", name="Mark paid").click()
+        expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        self.fill(page, dhOut="2026-12-05T09:15", dhHeld="500", dhStart="120")
+        expect(page.locator("#dhExcessRate")).to_have_value("50")
+        expect(page.locator("#dhDue")).to_have_value("2026-12-08T09:15")
+        self.fill(page, dhDue="2026-12-08T10:15")
+        page.get_by_role("button", name="Continue to collection").click()
+        self.fill(page, dhTrainer="Synthetic trainer", dhSigner="Synthetic hirer",
+                  dhNotesOut="Synthetic collection notes")
+        for item in page.locator("#dhSafety input, #dhChecksOut input").all():
+            item.check()
+        for supplied in page.locator(".dhSupplied:checked").all():
+            supplied.locator("xpath=../..").locator(".dhDemonstrated").check()
+        page.locator("#dhTermsAgree").check()
+        page.locator("#dhAgree").check()
+        canvas = page.locator("#dhPad")
+        canvas.scroll_into_view_if_needed()
+        bounds = canvas.bounding_box()
+        page.mouse.move(bounds["x"] + 20, bounds["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(bounds["x"] + 65, bounds["y"] + 40, steps=5)
+        page.mouse.up()
+        expect(page.locator("#dhSignStatus")).to_contain_text("Signature captured")
+        page.get_by_role("button", name="Record collection").click()
+        expect(page.locator("#dhSummary")).to_contain_text("out")
+
+        self.fill(page, dhBack="2026-12-08T10:00", dhEnd="140",
+                  dhRefund="500", dhNotesBack="Synthetic return inspection")
+        page.locator('input[name="inspect-back-0"][value="OK"]').check()
+        for item in page.locator("#dhChecksBack input").all():
+            item.check()
+        access["session"] = "expired"
+        with page.expect_event("dialog"):
+            page.get_by_role("button", name="Record return").click()
+        self.assertIn("Return not confirmed", self.dialogs[-1])
+        expect(page.locator("#dhConnection")).to_contain_text("Reconnect")
+
+        access["session"] = "valid"
+        page.reload()
+        self.wait_for_sync(page)
+        self.choose_handover(page, job_id)
+        expect(page.locator("#dhEnd")).to_have_value("140")
+        expect(page.locator("#dhNotesBack")).to_have_value("Synthetic return inspection")
+        expect(page.locator('input[name="inspect-back-0"][value="OK"]')).to_be_checked()
+        page.get_by_role("button", name="Record return").click()
+        expect(page.locator("#dhSummary")).to_contain_text("returned")
+        signed = self.json_api(f"/api/signed-handovers/{job_id}")["record"]
+        returned = self.json_api(f"/api/hire-returns/{job_id}")["record"]
+        self.assertEqual(signed["due"], "2026-12-08T10:15")
+        self.assertEqual(signed["excessRate"], 50)
+        self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
+        pdf = self.json_api(f"/api/signed-handovers/{job_id}/pdf")["pdf"]
+        self.assertGreaterEqual(self.command("pdf-pages", pdf=pdf), 1)
+
+    def test_invoice_retry_and_cash_receipt_have_real_pdf_attachments(self):
+        page, _ = self.open_staff_app()
+        job_id = self.create_job(page, dry=True)
+        self.choose_handover(page, job_id)
+        self.fill(page, dhOut="2026-12-05T09:15")
+        expect(page.locator("#dhDue")).to_have_value("2026-12-06T09:15")
+        self.go(page, "settings")
+        self.fill(page, invABN="00000000000", invAccountName="Synthetic account", invBSB="000000",
+                  invAccount="00000000")
+        page.get_by_role("button", name="Save invoice details").click()
+        self.go(page, "jobs")
+        page.get_by_role("button", name="Invoice", exact=True).click()
+        self.fill(page, invEmail=EMAIL)
+
+        self.command("email-status", status=502)
+        with page.expect_response(lambda r: r.url.endswith("/api/invoices") and r.request.method == "POST") as failed:
+            page.locator("#invSend").click()
+        self.assertEqual(failed.value.status, 502)
+        self.command("email-status", status=200)
+        page.locator("#invSend").click()
+        invoice_row = page.locator("#invoiceTable tr").filter(has_text="INV-0001")
+        expect(invoice_row).to_contain_text("Sent")
+        invoices = self.json_api("/api/invoices")["invoices"]
+        self.assertEqual(len(invoices), 1)
+        self.assertEqual(invoices[0]["payload"]["returnDue"], "2026-12-06T09:15")
+
+        self.go(page, "jobs")
+        page.get_by_role("button", name="Mark paid").click()
+        expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
+        self.wait_for_sync(page)
+        self.go(page, "invoices")
+        expect(invoice_row.get_by_role("button", name="Send receipt")).to_be_visible()
+        invoice_row.get_by_role("button", name="Send receipt").click()
+        expect(invoice_row.get_by_role("button", name="Resend receipt")).to_be_visible()
+        self.assertEqual(self.json_api("/api/receipts")["receipts"][0]["payload"]["method"], "Cash")
+        emails = self.command("outbox")
+        self.assertEqual([mail["providerStatus"] for mail in emails], [502, 200, 200])
+        self.assertIn("Return due:", emails[1]["text"])
+        for mail, filename in zip(emails[1:], ["INV-0001.pdf", "RCT-0001.pdf"]):
+            [attachment] = mail["attachments"]
+            self.assertEqual(attachment["filename"], filename)
+            self.assertEqual(self.command("pdf-pages", pdf=attachment["content"]), 1)
+
+    def test_dashboard_fits_a_phone_with_a_long_customer_name(self):
+        page, _ = self.open_staff_app(width=360)
+        self.go(page, "newjob")
+        self.fill(page, customer="Synthetic long business name " + ("X" * 90))
+        page.get_by_role("button", name="Save job").click()
+        self.go(page, "dashboard")
+        for width in (360, 390, 768, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            dimensions = page.evaluate(
+                "() => ({viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth})"
+            )
+            self.assertLessEqual(dimensions["content"], dimensions["viewport"], dimensions)
