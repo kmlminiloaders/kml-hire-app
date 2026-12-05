@@ -31,10 +31,11 @@ async function accessTokens() {
  return {jwk,valid:await sign(epoch+3600),expired:await sign(epoch-1)};
 }
 
-export async function openWorker({beforeSigning}={}) {
+export async function openWorker({beforeSigning,seed}={}) {
  const {jwk,valid,expired} = await accessTokens();
  const db = new DatabaseSync(":memory:");
  db.exec(schema);
+ seed?.(db);
  const outbox = [];
  const unexpected = [];
  let emailStatus = 200;

@@ -342,6 +342,58 @@ class HireFlows(unittest.TestCase):
             self.assertEqual(attachment["filename"], filename)
             self.assertEqual(self.command("pdf-pages", pdf=attachment["content"]), 1)
 
+    def test_cleanup_preview_projects_totals_without_removing_records(self):
+        kept_one, kept_two, test_customer = "Demo Alpha", "Demo Beta", "Synthetic Test Record"
+        jobs = [
+            dict(id="demo-alpha", customer=kept_one, total=300, paid=True, date="2026-12-05"),
+            dict(id="demo-beta", customer=kept_two, total=240, paid=False, date="2026-12-05"),
+            dict(id="test-job", customer=test_customer, total=700, paid=True, date="2026-12-05"),
+        ]
+        expenses = [dict(id="test-expense", description="Synthetic fuel expense",
+                         amount=10, businessUse=100, date="2026-12-05")]
+        record = dict(jobs=jobs, expenses=expenses, deletedJobQuoteIds=[])
+        options = dict(method="POST", headers={"Origin": APP},
+                       body=json.dumps(dict(revision=1, record=record)))
+        self.assertEqual(self.command("request", url=APP + "/api/ledger", options=options)["status"], 200)
+        for job in jobs:
+            invoice = dict(jobId=job["id"], customer=job["customer"], email=EMAIL,
+                           abn="00000000000", date="2026-12-05", due="2026-12-12",
+                           jobDate="2026-12-05", description="Synthetic hire", accountName="Synthetic account",
+                           bsb="000000", account="00000000", total=job["total"], gst=False)
+            options["body"] = json.dumps(invoice)
+            self.assertEqual(self.command("request", url=APP + "/api/invoices", options=options)["status"], 200)
+        saved = self.json_api("/api/ledger")
+        invoices = self.json_api("/api/invoices")
+        emails = self.command("outbox")
+
+        page, _ = self.open_staff_app()
+        self.go(page, "settings")
+        page.get_by_text("Dashboard cleanup preview", exact=True).click()
+        self.fill(page, cleanupCustomerOne="demo  alpha", cleanupCustomerTwo="DEMO BETA")
+        expect(page.locator("#cleanupExpense")).to_have_value("10")
+        page.get_by_role("button", name="Preview cleanup").click()
+        expect(page.locator("#cleanupStatus")).to_contain_text("Read-only preview")
+        panel = page.locator("#cleanupResults")
+        expect(panel.get_by_role("row").filter(has_text="Income received")).to_have_text(
+            "Income received$1,000.00$300.00")
+        expect(panel.get_by_role("row").filter(has_text="Business expenses")).to_have_text(
+            "Business expenses$10.00$0.00")
+        expect(panel.get_by_text("Proposed for removal (3)")).to_be_visible()
+        expect(panel.get_by_text("Protected customers and related records (4)")).to_be_visible()
+        expect(panel.get_by_text("INV-0003", exact=False)).to_be_visible()
+        expect(panel.get_by_text("Synthetic fuel expense", exact=False)).to_be_visible()
+        self.assertTrue(panel.locator(".tablewrap").evaluate(
+            "node => node.scrollWidth <= node.clientWidth"
+        ))
+        self.fill(page, cleanupCustomerTwo="Unknown customer")
+        expect(panel.locator("table")).to_have_count(0)
+        page.get_by_role("button", name="Preview cleanup").click()
+        expect(page.locator("#cleanupStatus")).to_contain_text("No saved job or invoice matches Unknown customer")
+        expect(panel.locator("table")).to_have_count(0)
+        self.assertEqual(self.json_api("/api/ledger"), saved)
+        self.assertEqual(self.json_api("/api/invoices"), invoices)
+        self.assertEqual(self.command("outbox"), emails)
+
     def test_dashboard_fits_a_phone_with_a_long_customer_name(self):
         page, _ = self.open_staff_app(width=360)
         self.go(page, "newjob")
