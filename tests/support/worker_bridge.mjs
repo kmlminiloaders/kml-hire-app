@@ -1,0 +1,40 @@
+import { createInterface } from "node:readline";
+import { PDFDocument } from "pdf-lib";
+import { openWorker, privateOrigin } from "./worker.mjs";
+
+const worker = await openWorker();
+try{
+ const setup = await worker.request(privateOrigin+"/api/ledger",{
+  method:"POST",headers:{Origin:privateOrigin},
+  body:JSON.stringify({revision:0,record:{jobs:[],expenses:[],deletedJobQuoteIds:[]}})
+ });
+ if(!setup.ok)throw Error("Could not initialise the empty test ledger");
+ process.stdout.write(JSON.stringify({ready:true})+"\n");
+ for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
+  let result;
+  try{
+   const command = JSON.parse(line);
+   if(command.operation==="request"){
+    const response = await worker.request(command.url,command.options);
+    result = {status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()};
+   }else if(command.operation==="outbox"){
+    result = worker.outbox;
+   }else if(command.operation==="email-status"){
+    worker.setEmailStatus(command.status);
+    result = true;
+   }else if(command.operation==="pdf-pages"){
+    const pdf = await PDFDocument.load(Buffer.from(command.pdf,"base64"));
+    result = pdf.getPageCount();
+   }else if(command.operation==="unexpected"){
+    result = worker.unexpected;
+   }else{
+    throw Error("Unknown test operation");
+   }
+   process.stdout.write(JSON.stringify({result})+"\n");
+  }catch(error){
+   process.stdout.write(JSON.stringify({error:error.message})+"\n");
+  }
+ }
+}finally{
+ worker.close();
+}

@@ -48,3 +48,25 @@ jobs:
           sudo apt-get install -y sqlite3
           sqlite3 /tmp/kml-test.db < schema.sql
           sqlite3 /tmp/kml-test.db ".schema quotes"
+
+  automated-tests:
+    name: Run isolated Hire Manager tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          npm install --omit=dev --ignore-scripts --no-audit --no-fund
+          python3 -m pip install -r tests/requirements.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Run Worker and Playwright suites
+        run: npm test

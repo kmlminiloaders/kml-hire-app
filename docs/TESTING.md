@@ -1,0 +1,24 @@
+# KML automated testing
+
+GitHub Actions runs the Worker and Playwright suites on pull requests targeting `main` and on pushes to `main`. The test workflow needs repository read access and has no deployment step.
+
+## Run locally
+
+Use Node.js 22 or later and Python 3.12. From the repository root:
+
+```sh
+npm install --omit=dev --ignore-scripts
+python3 -m pip install -r tests/requirements.txt
+python3 -m playwright install chromium
+npm test
+```
+
+On Linux, use `python3 -m playwright install --with-deps chromium` if Chromium system libraries are missing. To use a compatible preinstalled Chromium, set `KML_CHROMIUM_PATH` to its executable path. Use `npm run test:browser` or `npm run test:worker` to run one suite.
+
+## Isolation and coverage
+
+The browser request handler intercepts every request. The private app and customer quote site run through the real Worker code in a local Node process. Each workflow test starts with an empty in-memory SQLite database. Test signing keys and empty dummy ledgers are generated locally. The Worker rejects other outbound requests and accepts only synthetic email recipients in the mock outbox. The browser also blocks DNS resolution as a second layer against external navigation. The tests require no Cloudflare, Resend, or Twilio credentials.
+
+The workflow tests exercise sign-in state, session expiry, job and expense synchronisation, dashboard totals, quote email and acceptance, dry-hire duration and attachments, collection signatures, return-draft recovery, and invoice and receipt PDFs. The existing browser regressions also exercise the legacy Pages app and the deletion safeguards.
+
+The browser runs in Chromium with emulated desktop, phone, and tablet sizes. Cloudflare Access token verification runs with synthetic signed tokens. Resend delivery, live D1 behaviour, and physical device behaviour require their own verification.

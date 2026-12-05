@@ -6,7 +6,7 @@ This repository contains the KML Hire Manager front end (GitHub Pages) and a Clo
 
 - Stores quotes in Cloudflare D1.
 - Creates unguessable customer quote links.
-- Sends quotes by email through Resend and SMS through Twilio.
+- Sends quotes by email through Resend and provides a customer link for manual sharing.
 - Records the customer's name and acceptance timestamp.
 - Emails the business when a quote is accepted.
 - Exposes an authenticated API for the KML app to refresh statuses and convert accepted quotes into jobs.
@@ -31,12 +31,8 @@ You need a Cloudflare account with Workers and D1 enabled.
    - `npx wrangler secret put RESEND_API_KEY`
    - `npx wrangler secret put OWNER_EMAIL` (the email address that receives quote acceptance notifications).
    - Set `EMAIL_FROM` as a Worker secret to a sender verified in Resend, e.g. `KML Mini Loaders <quotes@your-verified-domain>`.
-7. Configure SMS with a Twilio account and an SMS-capable Australian number:
-   - `npx wrangler secret put TWILIO_ACCOUNT_SID`
-   - `npx wrangler secret put TWILIO_AUTH_TOKEN`
-   - `npx wrangler secret put TWILIO_PHONE` (use international format, e.g. +614xxxxxxxx).
-8. Check `APP_ORIGIN` in `wrangler.toml` matches the origin of the live GitHub Pages app. It must be the origin only, with no page path.
-9. Deploy:
+7. Check `APP_ORIGIN` in `wrangler.toml` matches the origin of the live GitHub Pages app. It must be the origin only, with no page path.
+8. Deploy:
    `npx wrangler deploy`
 
 Cloudflare will show a Worker URL such as `https://kml-hire-api.<your-account>.workers.dev`.
@@ -49,12 +45,12 @@ Open KML Hire Manager → Settings → Quote delivery connection.
 - KML API key: enter the exact value used for `KML_ADMIN_KEY`.
 - Save, then press **Test connection**.
 
-To send a quote, fill in both customer email and mobile number, save the quote, then press **Send email + SMS**. The app intentionally requires both contact details because KML selected both delivery methods.
+To email a quote, fill in the customer email, save the quote, then press **Send quote**. To deliver the quote yourself, copy its acceptance link and share it privately.
 
 ## Important before going live
 
-- Resend and Twilio accounts, verified sending details, and billing may be required. Their usage charges are separate from GitHub and Cloudflare.
-- Test with your own email and mobile first.
+- Resend requires verified sending details and may have separate usage charges.
+- Run the [isolated test suite](docs/TESTING.md) before changing quote delivery.
 - Check the accepted quote page and the owner acceptance notification.
 - Review and add KML's actual Terms of Hire before sending quotes to customers. The terms field is editable per quote.
 - The API key is stored in the browser's local app settings. Keep the app and device private; do not share the key.
