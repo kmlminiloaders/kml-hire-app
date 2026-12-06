@@ -23,6 +23,8 @@ The workflow tests exercise sign-in state, session expiry, job and expense synch
 
 Cleanup tests verify that the preview leaves records intact, archiving preserves linked documents, changed snapshots block an archive, and restoration keeps records created afterward. To recover an active cleanup, use **Restore archived records** in the private app before rolling back to an older Worker that lacks archive support.
 
+Wet-hire document tests use legacy synthetic quotes and invoices with hours, hourly rates and margins. They check the customer quote page, print layout, email bodies, and text inside generated PDF attachments. They also check that the agreed totals, delivery amount and underlying legacy records are retained.
+
 The browser runs in Chromium with emulated desktop, phone, and tablet sizes. Cloudflare Access token verification runs with synthetic signed tokens. Resend delivery, live D1 behaviour, and physical device behaviour require their own verification.
 
 ## Handover sync and D1 recovery
