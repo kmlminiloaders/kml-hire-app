@@ -40,3 +40,30 @@ CREATE TABLE IF NOT EXISTS handover_drafts (
  revision INTEGER NOT NULL DEFAULT 1,
  updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS signed_handovers (
+ job_id TEXT PRIMARY KEY,
+ payload TEXT NOT NULL,
+ signed_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hire_returns (
+ job_id TEXT PRIMARY KEY,
+ payload TEXT NOT NULL,
+ returned_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+ invoice_number INTEGER PRIMARY KEY,
+ payload TEXT NOT NULL,
+ created_at TEXT NOT NULL,
+ sent_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS kml_cleanup_archives (
+ id TEXT PRIMARY KEY,
+ archived_at TEXT NOT NULL,
+ restored_at TEXT,
+ backup TEXT NOT NULL,
+ invoice_numbers TEXT NOT NULL
+);
