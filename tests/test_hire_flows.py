@@ -79,6 +79,9 @@ class HireFlows(unittest.TestCase):
                 self.blocked_urls.append(request.url)
                 route.abort()
                 return
+            if access.get("offline"):
+                route.abort("internetdisconnected")
+                return
             result = self.command("request", url=request.url, options={
                 "method": request.method,
                 "headers": request.all_headers(),
@@ -121,10 +124,12 @@ class HireFlows(unittest.TestCase):
         for field, value in fields.items():
             page.locator("#" + field).fill(value)
 
-    def create_job(self, page, *, dry=False, days="1", attachment_values=()):
+    def create_job(self, page, *, dry=False, days="1", attachment_values=(), email=""):
         self.go(page, "newjob")
         page.locator("#hireType").select_option("dry" if dry else "wet")
         self.fill(page, customer=CUSTOMER)
+        if email:
+            self.fill(page, jobEmail=email)
         if dry:
             page.locator("#days").select_option(days)
             for value in attachment_values:
@@ -200,7 +205,7 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(first)
 
         second, _ = self.open_staff_app(width=768)
-        expect(second.locator("#dashboard .notice")).to_contain_text("Jobs and expenses sync")
+        expect(second.locator("#dashboard .notice")).to_contain_text("Jobs, expenses and handover drafts sync")
         expect(second.locator("#mIncome")).to_have_text("$260.00")
         expect(second.locator("#mOutstanding")).to_have_text("$0.00")
         expect(second.locator("#tExpenses")).to_have_text("$40.00")
@@ -239,9 +244,40 @@ class HireFlows(unittest.TestCase):
         self.choose_handover(page, job_id)
         expect(rate).to_have_value("62.5")
 
+    def test_collection_draft_syncs_across_devices_and_preserves_conflicting_edits(self):
+        phone, access = self.open_staff_app()
+        job_id = self.create_job(phone, dry=True)
+        self.choose_handover(phone, job_id)
+        self.fill(phone, dhOut="2026-12-05T09:15", dhStart="120", dhExcessRate="62.5")
+        expect(phone.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+
+        tablet, _ = self.open_staff_app(width=820)
+        self.choose_handover(tablet, job_id)
+        expect(tablet.locator("#dhStart")).to_have_value("120")
+        expect(tablet.locator("#dhExcessRate")).to_have_value("62.5")
+
+        access["offline"] = True
+        phone.context.set_offline(True)
+        self.fill(phone, dhStart="123")
+        expect(phone.locator("#dhCloudStatus")).to_contain_text("Draft sync paused")
+        self.fill(tablet, dhStart="125")
+        expect(tablet.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+
+        access["offline"] = False
+        phone.context.set_offline(False)
+        phone.reload()
+        self.wait_for_sync(phone)
+        self.choose_handover(phone, job_id)
+        expect(phone.locator("#dhCloudStatus")).to_contain_text("Another device saved")
+        expect(phone.locator("#dhStart")).to_have_value("123")
+        self.assertEqual(self.json_api(f"/api/hire-drafts/{job_id}")["record"]["start"], "125")
+        phone.get_by_role("button", name="Use this device’s draft").click()
+        expect(phone.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        expect(tablet.locator("#dhStart")).to_have_value("123")
+
     def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
         page, access = self.open_staff_app()
-        job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"))
+        job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"), email=EMAIL)
         expect(page.locator("#jobsTable")).to_contain_text("$1,285.00")
         page.get_by_role("button", name="Mark paid").click()
         expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
@@ -270,13 +306,30 @@ class HireFlows(unittest.TestCase):
         expect(page.locator("#dhSignStatus")).to_contain_text("Signature captured")
         page.get_by_role("button", name="Record collection").click()
         expect(page.locator("#dhSummary")).to_contain_text("out")
+        page.get_by_role("button", name="2. Collection").click()
+        with page.expect_response(lambda r: r.url.endswith(f"/signed-handovers/{job_id}/send")) as sent:
+            page.get_by_role("button", name="Email signed collection PDF").click()
+        self.assertEqual(sent.value.status, 200)
+        [collection_email] = self.command("outbox")
+        self.assertEqual(collection_email["to"], [EMAIL])
+        [collection_pdf] = collection_email["attachments"]
+        self.assertEqual(collection_pdf["filename"], f"KML-collection-{job_id}.pdf")
+        self.assertGreaterEqual(self.command("pdf-pages", pdf=collection_pdf["content"]), 1)
 
+        page.get_by_role("button", name="3. Return").click()
         self.fill(page, dhBack="2026-12-08T10:00", dhEnd="140",
-                  dhRefund="500", dhNotesBack="Synthetic return inspection")
+                  dhRefund="450", dhRetained="50", dhNotesBack="Synthetic return inspection")
         page.locator('input[name="inspect-back-0"][value="OK"]').check()
         for item in page.locator("#dhChecksBack input").all():
             item.check()
+        expect(page.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        desktop, _ = self.open_staff_app(width=1280)
+        self.choose_handover(desktop, job_id)
+        expect(desktop.locator("#dhStage3")).to_be_visible()
+        expect(desktop.locator("#dhEnd")).to_have_value("140")
+        expect(desktop.locator('input[name="inspect-back-0"][value="OK"]')).to_be_checked()
         access["session"] = "expired"
+        self.fill(page, dhNotesBack="Synthetic return inspection after expiry")
         with page.expect_event("dialog"):
             page.get_by_role("button", name="Record return").click()
         self.assertIn("Return not confirmed", self.dialogs[-1])
@@ -287,7 +340,7 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
         self.choose_handover(page, job_id)
         expect(page.locator("#dhEnd")).to_have_value("140")
-        expect(page.locator("#dhNotesBack")).to_have_value("Synthetic return inspection")
+        expect(page.locator("#dhNotesBack")).to_have_value("Synthetic return inspection after expiry")
         expect(page.locator('input[name="inspect-back-0"][value="OK"]')).to_be_checked()
         page.get_by_role("button", name="Record return").click()
         expect(page.locator("#dhSummary")).to_contain_text("returned")
@@ -296,6 +349,7 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(signed["due"], "2026-12-08T10:15")
         self.assertEqual(signed["excessRate"], 50)
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
+        self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
         pdf = self.json_api(f"/api/signed-handovers/{job_id}/pdf")["pdf"]
         self.assertGreaterEqual(self.command("pdf-pages", pdf=pdf), 1)
 
@@ -324,6 +378,7 @@ class HireFlows(unittest.TestCase):
         invoices = self.json_api("/api/invoices")["invoices"]
         self.assertEqual(len(invoices), 1)
         self.assertEqual(invoices[0]["payload"]["returnDue"], "2026-12-06T09:15")
+        self.assertEqual(invoices[0]["payload"]["pickup"], "2026-12-05T09:15")
 
         self.go(page, "jobs")
         page.get_by_role("button", name="Mark paid").click()
@@ -337,6 +392,7 @@ class HireFlows(unittest.TestCase):
         emails = self.command("outbox")
         self.assertEqual([mail["providerStatus"] for mail in emails], [502, 200, 200])
         self.assertIn("Return due:", emails[1]["text"])
+        self.assertIn("Pickup:", emails[1]["text"])
         for mail, filename in zip(emails[1:], ["INV-0001.pdf", "RCT-0001.pdf"]):
             [attachment] = mail["attachments"]
             self.assertEqual(attachment["filename"], filename)

@@ -16,7 +16,6 @@ async function fixture(t,{beforeBatch}={}){
  let db;
  const worker=await openWorker({beforeBatch,seed:database=>{
   db=database;
-  db.exec("CREATE TABLE kml_ledger (id INTEGER PRIMARY KEY, payload TEXT, revision INTEGER, updated_at TEXT)");
   db.prepare("INSERT INTO kml_ledger VALUES(1,?,18,'test')").run(JSON.stringify(ledger));
   const handover=db.prepare("INSERT INTO signed_handovers VALUES(?,?,'test')");
   for(const job of testJobs)handover.run(job.id,JSON.stringify({customer:job.customer,signature:"synthetic-signed-record"}));

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import unittest
 
 from playwright.sync_api import sync_playwright
@@ -28,9 +29,15 @@ class ReliabilityTests(unittest.TestCase):
             executable_path=os.environ.get("KML_CHROMIUM_PATH"),
             args=["--host-resolver-rules=MAP * ~NOTFOUND"],
         )
-        source = (ROOT / "src/worker.js").read_text()
-        line = next(line for line in source.splitlines() if line.startswith("const PRIVATE_HTML="))
-        cls.private_html = json.loads(line.removeprefix("const PRIVATE_HTML=")[:-1])
+        cls.private_html = subprocess.check_output([
+            "node", "--input-type=module", "-e", """
+import { openWorker, privateOrigin } from './tests/support/worker.mjs';
+const app = await openWorker();
+const response = await app.request(privateOrigin + '/');
+if (!response.ok) throw Error('Private app returned ' + response.status);
+process.stdout.write(await response.text());
+app.close();
+"""], cwd=ROOT, text=True)
         cls.pages_html = (ROOT / "index.html").read_text()
 
     @classmethod
@@ -94,6 +101,8 @@ class ReliabilityTests(unittest.TestCase):
             route.fulfill(json={"record": self.ledger, "revision": self.revision})
         elif url == HOST + "/api/hire-agreement":
             route.fulfill(json={"text": "Synthetic agreement", "version": "test"})
+        elif url.startswith(HOST + "/api/hire-drafts/"):
+            route.fulfill(status=503, json={"error": "Synthetic draft connection interruption"})
         elif url == HOST + "/api/hire-returns/dry-job" and method == "POST":
             data = route.request.post_data_json["record"]
             self.return_writes.append(data)

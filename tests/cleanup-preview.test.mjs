@@ -29,7 +29,6 @@ test("preview keeps named customers and flags dependencies without writing", asy
  const worker=await openWorker({seed:database=>{
   db=database;
   db.exec(`
-   CREATE TABLE kml_ledger (id INTEGER PRIMARY KEY, payload TEXT, revision INTEGER, updated_at TEXT);
   `);
   db.prepare("INSERT INTO kml_ledger VALUES (1,?,7,'test')").run(JSON.stringify(ledger));
   db.prepare("INSERT INTO signed_handovers VALUES ('collection',?, 'test')").run(JSON.stringify({signature:"synthetic-private"}));

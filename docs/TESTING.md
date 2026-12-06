@@ -24,3 +24,9 @@ The workflow tests exercise sign-in state, session expiry, job and expense synch
 Cleanup tests verify that the preview leaves records intact, archiving preserves linked documents, changed snapshots block an archive, and restoration keeps records created afterward. To recover an active cleanup, use **Restore archived records** in the private app before rolling back to an older Worker that lacks archive support.
 
 The browser runs in Chromium with emulated desktop, phone, and tablet sizes. Cloudflare Access token verification runs with synthetic signed tokens. Resend delivery, live D1 behaviour, and physical device behaviour require their own verification.
+
+## Handover sync and D1 recovery
+
+The multi-device cases use separate Playwright contexts. They cover an offline edit surviving refresh, an intentional choice between conflicting copies, restoring a return on a different device, and a draft that survives an expired session. Worker tests cover access, draft redaction, retried writes, stale revisions and the production signing gate.
+
+For a restore drill, use two temporary Wrangler projects configured with a dummy D1 binding. Seed the first with `wrangler d1 execute --local --file`, using `schema.sql` and synthetic rows. Export with `wrangler d1 export --local --output` and import the SQL into the second project with `wrangler d1 execute --local --file`. Compare all eight app tables and verify SQLite integrity and the next invoice number. The SQL export can contain private records when run against a business database. Keep production dumps in approved private backup storage and use a separate authorised restore target.
