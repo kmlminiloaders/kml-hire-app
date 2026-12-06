@@ -317,6 +317,7 @@ class HireFlows(unittest.TestCase):
         self.assertGreaterEqual(self.command("pdf-pages", pdf=collection_pdf["content"]), 1)
 
         page.get_by_role("button", name="3. Return").click()
+        expect(page.get_by_role("button", name="Download return inspection PDF")).to_be_hidden()
         self.fill(page, dhBack="2026-12-08T10:00", dhEnd="140",
                   dhRefund="450", dhRetained="50", dhNotesBack="Synthetic return inspection")
         page.locator('input[name="inspect-back-0"][value="OK"]').check()
@@ -352,6 +353,13 @@ class HireFlows(unittest.TestCase):
         self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
         pdf = self.json_api(f"/api/signed-handovers/{job_id}/pdf")["pdf"]
         self.assertGreaterEqual(self.command("pdf-pages", pdf=pdf), 1)
+        with page.expect_download() as saved_report:
+            page.get_by_role("button", name="Download return inspection PDF").click()
+        self.assertEqual(saved_report.value.suggested_filename, f"KML-return-{job_id}.pdf")
+        with page.expect_response(lambda r: r.url.endswith(f"/hire-returns/{job_id}/send")) as sent_report:
+            page.get_by_role("button", name="Email return inspection PDF").click()
+        self.assertEqual(sent_report.value.status, 200)
+        self.assertEqual(self.command("outbox")[-1]["attachments"][0]["filename"], f"KML-return-{job_id}.pdf")
 
     def test_invoice_retry_and_cash_receipt_have_real_pdf_attachments(self):
         page, _ = self.open_staff_app()
