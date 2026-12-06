@@ -6,10 +6,10 @@ import { openWorker, privateOrigin } from "./support/worker.mjs";
 
 const source = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
 
-async function fixture(t) {
+async function fixture(t, options={}) {
  const customer = "Synthetic Hire";
  let beforeSigning;
- const worker = await openWorker({beforeSigning:db => beforeSigning?.(db)});
+ const worker = await openWorker({beforeSigning:db => beforeSigning?.(db),...options});
  t.after(() => worker.close());
  const request = async (path, body) => {
   const response = await worker.request(privateOrigin+path,{
@@ -57,4 +57,21 @@ test("a collection cannot become orphaned if a concurrent ledger deletion wins",
  const failed = await request("/api/signed-handovers/synthetic-job",{record:signed});
  assert.equal(failed.status,409);
  assert.equal((await request("/api/signed-handovers/synthetic-job")).data.record,null);
+});
+
+test("recording a collection cannot supersede a newer draft from another device", async t => {
+ const {request,signed} = await fixture(t);
+ const draft = {stage:"collection",revision:0,editId:"another-device",record:{start:"125"}};
+ assert.equal((await request("/api/hire-drafts/synthetic-job",draft)).status,200);
+ const failed = await request("/api/signed-handovers/synthetic-job",{record:signed,draftRevision:0});
+ assert.equal(failed.status,409);
+ assert.equal((await request("/api/signed-handovers/synthetic-job")).data.record,null);
+ assert.equal((await request("/api/hire-drafts/synthetic-job")).data.record.start,"125");
+});
+
+test("real-customer signing remains disabled with the pilot off", async t => {
+ const {request,signed} = await fixture(t,{signedPilot:false});
+ const blocked = await request("/api/signed-handovers/synthetic-job",{record:signed});
+ assert.equal(blocked.status,403);
+ assert.match(blocked.data.error,/pending approval/);
 });

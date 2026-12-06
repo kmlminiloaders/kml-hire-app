@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import unittest
 
 from playwright.sync_api import sync_playwright
@@ -28,9 +29,15 @@ class ReliabilityTests(unittest.TestCase):
             executable_path=os.environ.get("KML_CHROMIUM_PATH"),
             args=["--host-resolver-rules=MAP * ~NOTFOUND"],
         )
-        source = (ROOT / "src/worker.js").read_text()
-        line = next(line for line in source.splitlines() if line.startswith("const PRIVATE_HTML="))
-        cls.private_html = json.loads(line.removeprefix("const PRIVATE_HTML=")[:-1])
+        cls.private_html = subprocess.check_output([
+            "node", "--input-type=module", "-e", """
+import { openWorker, privateOrigin } from './tests/support/worker.mjs';
+const app = await openWorker();
+const response = await app.request(privateOrigin + '/');
+if (!response.ok) throw Error('Private app returned ' + response.status);
+process.stdout.write(await response.text());
+app.close();
+"""], cwd=ROOT, text=True)
         cls.pages_html = (ROOT / "index.html").read_text()
 
     @classmethod
@@ -77,6 +84,8 @@ class ReliabilityTests(unittest.TestCase):
         url, method = route.request.url, route.request.method
         if url in {HOST + "/", PAGES}:
             route.fulfill(content_type="text/html", body=self.private_html if url.startswith(HOST) else self.pages_html)
+        elif url == PAGES + "customer-documents.js":
+            route.fulfill(content_type="application/javascript", body=(ROOT / "customer-documents.js").read_text())
         elif url == HOST + "/api/ledger":
             if method == "POST":
                 data = route.request.post_data_json
@@ -94,6 +103,8 @@ class ReliabilityTests(unittest.TestCase):
             route.fulfill(json={"record": self.ledger, "revision": self.revision})
         elif url == HOST + "/api/hire-agreement":
             route.fulfill(json={"text": "Synthetic agreement", "version": "test"})
+        elif url.startswith(HOST + "/api/hire-drafts/"):
+            route.fulfill(status=503, json={"error": "Synthetic draft connection interruption"})
         elif url == HOST + "/api/hire-returns/dry-job" and method == "POST":
             data = route.request.post_data_json["record"]
             self.return_writes.append(data)
@@ -180,6 +191,29 @@ class ReliabilityTests(unittest.TestCase):
                 saved = self.stored()["jobs"][0]
                 self.assertEqual((saved["total"], saved["travel"], saved["hours"]), (490, 40, 5))
                 self.assertEqual(saved["date"], WET_JOB["date"])
+
+    def test_pages_wet_hire_quote_print_and_invoice_use_fixed_price(self):
+        quote = {"id": "legacy-quote", "quoteNumber": "LOCAL-001", "hireType": "wet", "customer": "Synthetic",
+                 "total": 490, "status": "draft", "items": [{"description": "Wet hire – 3 hours", "amount": 450},
+                 {"description": "Travel / delivery", "amount": 40}], "notes": "Internal margin 25%"}
+        self.open_app([WET_JOB], quotes=[quote], public=True)
+        quote_items = self.page.evaluate("quotePayload().items")
+        self.assertIn("fixed price", quote_items[0]["description"])
+        self.assertNotIn("hours", quote_items[0]["description"])
+
+        self.page.evaluate("window.open = () => ({document:{write:html=>window.printedQuote=html, close:()=>{}}})")
+        self.page.locator("[data-view=quotes]").click()
+        self.page.get_by_role("button", name="Print", exact=True).click()
+        self.page.wait_for_function("typeof window.printedQuote === 'string'")
+        printed = self.page.evaluate("window.printedQuote")
+        self.assertIn("$490.00", printed)
+        self.assertIn("$40.00", printed)
+        self.assertNotIn("3 hours", printed)
+        self.assertNotIn("25%", printed)
+
+        self.page.locator("[data-view=jobs]").click()
+        self.page.get_by_role("button", name="Invoice", exact=True).click()
+        self.assertIn("fixed price", self.page.locator("#invDescription").input_value())
 
     def test_existing_attachments_and_manual_charge_stay_on_job_edit(self):
         self.open_app([{**DRY_JOB, "attachment": 220, "total": 1070}])
