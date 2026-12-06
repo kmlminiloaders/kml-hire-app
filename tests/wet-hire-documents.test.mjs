@@ -1,25 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decodePDFRawStream, PDFDocument, PDFRawStream } from "pdf-lib";
 import { printQuoteDocument } from "../customer-documents.js";
+import { pdfText } from "./support/pdf.mjs";
 import { openWorker, privateOrigin, quoteOrigin } from "./support/worker.mjs";
 
 const email = "synthetic@example.invalid";
 const privateCosting = /812(?:\.00)?\s*\/\s*hr|7\.5\s*hours?|37\s*%|internal margin|hourly rate/i;
-
-async function pdfText(base64) {
- const doc = await PDFDocument.load(Buffer.from(base64, "base64"));
- const strings = [];
- for (const page of doc.getPages()) {
-  const contents = page.node.Contents();
-  for (let i = 0; i < contents.size(); i++) {
-   const stream = doc.context.lookup(contents.get(i), PDFRawStream);
-   const operators = Buffer.from(decodePDFRawStream(stream).decode()).toString("ascii");
-   for (const match of operators.matchAll(/<([0-9A-F]+)> Tj/g)) strings.push(Buffer.from(match[1], "hex").toString("latin1"));
-  }
- }
- return strings.join("\n");
-}
 
 function staff(app, path, data) {
  return app.request(privateOrigin + path, {method:data ? "POST" : "GET", headers:{Origin:privateOrigin}, body:data && JSON.stringify(data)});
