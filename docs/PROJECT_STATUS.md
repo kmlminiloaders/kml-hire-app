@@ -20,7 +20,8 @@ PR #43 deployed the return inspection report on 6 December 2026. The Worker and 
 
 ## 3. Customer register
 
-- **Outstanding.** Jobs and quotes carry customer details, but there is no shared authoritative customer register. Design the register and related history using synthetic records. Establish access controls, private document storage and retention before collecting identification or vehicle photos. Keep those documents out of source control and public storage.
+- **Implemented and tested in isolation.** The private Customers view saves contact details and private notes. Search from a job or quote to autofill name, phone, email and customer address. The job location remains a separate field. Profiles link to job and quote history through an explicit selection. Editing a profile preserves the contact snapshot on earlier records. Staff can link an existing job through its edit form. Existing records remain in place without automatic matching or import. The two customer tables are covered by the full D1 backup workflow. Production release approval is pending.
+- **Outstanding.** Add direct access to all historical documents and establish individual staff permissions, private file storage and retention before collecting identification or vehicle photos.
 
 ## 4. Quotes, invoices and receipts
 
