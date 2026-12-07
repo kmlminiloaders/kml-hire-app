@@ -33,7 +33,7 @@ async function accessTokens() {
   owner:await sign(current,"owner@example.invalid","owner"),other:await sign(current,"other@example.invalid","other")};
 }
 
-export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=true,photoEnv}={}) {
+export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=true,photoEnv,staffEnv}={}) {
  const {jwk,...tokens} = await accessTokens();
  const db = new DatabaseSync(":memory:");
  db.exec(schema);
@@ -57,6 +57,7 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
 
  const env = {
   ...photoEnv,
+  ...staffEnv,
   KML_SIGNED_PILOT:String(signedPilot), KML_PRIVATE_ONLY:"true",
   RESEND_API_KEY:"synthetic", EMAIL_FROM:"Test KML <sender@example.invalid>", OWNER_EMAIL:"owner@example.invalid",
   DB:{

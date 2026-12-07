@@ -295,7 +295,7 @@ class HireFlows(unittest.TestCase):
         self.go(desktop, "newjob")
         self.fill(desktop, location="Separate synthetic job site")
         desktop.locator("#jobCustomerPicker summary").click()
-        self.fill(desktop, jobCustomerSearch="0400123456")
+        self.fill(desktop, jobCustomerSearch="+61 400 123 456")
         desktop.locator("#jobCustomerMatches").get_by_role("button", name=CUSTOMER, exact=False).click()
         expect(desktop.locator("#customer")).to_have_value(CUSTOMER)
         expect(desktop.locator("#phone")).to_have_value("0400 123 456")
@@ -323,12 +323,14 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(saved["customer_address"], "Synthetic customer address")
 
         phone.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
+        self.assertEqual(phone.evaluate("document.documentElement.scrollWidth"), 390)
         expect(phone.locator("#customerJobHistory")).to_contain_text("Unpaid")
         expect(phone.locator("#customerQuoteHistory")).to_contain_text(saved["quote_number"])
         phone.context.add_init_script("window.print = () => {}")
         with phone.context.expect_page() as quote_print:
             phone.locator("#customerQuoteHistory").get_by_role("link", name="Print quote").click()
         expect(quote_print.value.locator("body")).to_contain_text(saved["quote_number"])
+        expect(quote_print.value.get_by_role("img", name="Kendenup Mini Loaders")).to_be_visible()
         expect(quote_print.value.locator("body")).not_to_contain_text("Synthetic customer address")
         quote_print.value.close()
         self.fill(phone, registerAddress="Updated synthetic address")
