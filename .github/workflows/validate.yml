@@ -45,9 +45,11 @@ jobs:
       - name: Validate D1 SQL migration
         run: |
           sudo apt-get update
-          sudo apt-get install -y sqlite3
+          sudo apt-get install -y sqlite3 age
           sqlite3 /tmp/kml-test.db < schema.sql
           sqlite3 /tmp/kml-test.db ".schema quotes"
+      - name: Verify encrypted backup and local recovery with synthetic data
+        run: python3 -B -m unittest discover -s tests/backup -v
 
   automated-tests:
     name: Run isolated Hire Manager tests
