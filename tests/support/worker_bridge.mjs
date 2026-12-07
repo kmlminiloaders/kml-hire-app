@@ -3,10 +3,14 @@ import { PDFDocument } from "pdf-lib";
 import { openWorker, privateOrigin } from "./worker.mjs";
 import { syntheticPhotoEnv } from "./photos.mjs";
 
-const worker = await openWorker({photoEnv:syntheticPhotoEnv()});
+const scoped=process.argv.includes("--scoped-staff");
+const staffEnv=scoped ? {KML_STAFF_PERMISSIONS_ENABLED:"true",KML_STAFF_ROLES:JSON.stringify({
+ "owner@example.invalid":"owner","operator@example.invalid":"booking","other@example.invalid":"finance",
+})} : undefined;
+const worker = await openWorker({photoEnv:syntheticPhotoEnv(),staffEnv});
 try{
  const setup = await worker.request(privateOrigin+"/api/ledger",{
-  method:"POST",headers:{Origin:privateOrigin},
+  method:"POST",headers:{Origin:privateOrigin},session:scoped?"owner":"valid",
   body:JSON.stringify({revision:0,record:{jobs:[],expenses:[],deletedJobQuoteIds:[]}})
  });
  if(!setup.ok)throw Error("Could not initialise the empty test ledger");

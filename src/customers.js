@@ -31,7 +31,7 @@ async function searchCustomers(db, query) {
  return response({customers:results.slice(0,50), more:results.length > 50});
 }
 
-async function history(db, id) {
+async function history(db, id, includeBilling) {
  const customer = await db.prepare(`SELECT ${profileFields} FROM customers WHERE id=?`).bind(id).first();
  if (!customer) return response({error:"Customer not found."},404);
  const [{results:jobs},{results:quotes}] = await db.batch([
@@ -52,7 +52,8 @@ async function history(db, id) {
    JOIN quote_customer_details AS detail ON detail.quote_id=q.id
    WHERE detail.customer_id=? AND q.status!='deleted' ORDER BY q.created_at DESC LIMIT 250`).bind(id)
  ]);
- return response({customer,jobs,quotes});
+ const historyJobs=includeBilling?jobs:jobs.map(({invoice_number,receipt_number,...job})=>job);
+ return response({customer,jobs:historyJobs,quotes});
 }
 
 async function saveCustomer(db, request, id) {
@@ -97,7 +98,7 @@ async function saveCustomer(db, request, id) {
  return response({error:"This customer changed on another device. Keep your edits and reopen the saved profile before saving again."},409);
 }
 
-export async function customerRequest(db, request, url) {
+export async function customerRequest(db, request, url, {includeBilling=true}={}) {
  if (url.pathname === "/api/customers") {
   if (request.method === "GET") return searchCustomers(db,"");
   return response({error:"Method not allowed."},405);
@@ -115,7 +116,7 @@ export async function customerRequest(db, request, url) {
  }
  const id = url.pathname.slice("/api/customers/".length);
  if (!customerIdIsValid(id)) return response({error:"Customer not found."},404);
- if (request.method === "GET") return history(db,id);
+ if (request.method === "GET") return history(db,id,includeBilling);
  if (request.method === "POST") return saveCustomer(db,request,id);
  return response({error:"Method not allowed."},405);
 }
