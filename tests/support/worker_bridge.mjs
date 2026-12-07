@@ -1,8 +1,9 @@
 import { createInterface } from "node:readline";
 import { PDFDocument } from "pdf-lib";
 import { openWorker, privateOrigin } from "./worker.mjs";
+import { syntheticPhotoEnv } from "./photos.mjs";
 
-const worker = await openWorker();
+const worker = await openWorker({photoEnv:syntheticPhotoEnv()});
 try{
  const setup = await worker.request(privateOrigin+"/api/ledger",{
   method:"POST",headers:{Origin:privateOrigin},
@@ -16,7 +17,9 @@ try{
    const command = JSON.parse(line);
    if(command.operation==="request"){
     const response = await worker.request(command.url,command.options);
-    result = {status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()};
+    const isPhoto=response.headers.get("Content-Type")==="image/jpeg";
+    const body=isPhoto ? Buffer.from(await response.arrayBuffer()).toString("base64") : await response.text();
+    result = {status:response.status,headers:Object.fromEntries(response.headers),body,isPhoto};
    }else if(command.operation==="outbox"){
     result = worker.outbox;
    }else if(command.operation==="email-status"){

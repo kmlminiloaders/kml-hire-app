@@ -22,17 +22,19 @@ async function accessTokens() {
  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
  const epoch = Math.floor(Date.now()/1000);
  const header = encode({alg:"RS256",kid:"test"});
- async function sign(exp) {
-  const payload = encode({iss:issuer,aud:[audience],exp,iat:epoch,email:"operator@example.invalid",sub:"test"});
+ async function sign(exp,email="operator@example.invalid",sub="test") {
+  const payload = encode({iss:issuer,aud:[audience],exp,iat:epoch,email,sub});
   const unsigned = header+"."+payload;
   const signature = await crypto.subtle.sign(algorithm,keys.privateKey,new TextEncoder().encode(unsigned));
   return unsigned+"."+Buffer.from(signature).toString("base64url");
  }
- return {jwk,valid:await sign(epoch+3600),expired:await sign(epoch-1)};
+ const current=epoch+3600;
+ return {jwk,valid:await sign(current),expired:await sign(epoch-1),
+  owner:await sign(current,"owner@example.invalid","owner"),other:await sign(current,"other@example.invalid","other")};
 }
 
-export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=true}={}) {
- const {jwk,valid,expired} = await accessTokens();
+export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=true,photoEnv}={}) {
+ const {jwk,...tokens} = await accessTokens();
  const db = new DatabaseSync(":memory:");
  db.exec(schema);
  seed?.(db);
@@ -54,6 +56,7 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
  };
 
  const env = {
+  ...photoEnv,
   KML_SIGNED_PILOT:String(signedPilot), KML_PRIVATE_ONLY:"true",
   RESEND_API_KEY:"synthetic", EMAIL_FROM:"Test KML <sender@example.invalid>", OWNER_EMAIL:"owner@example.invalid",
   DB:{
@@ -85,16 +88,16 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
   }
  };
 
- function request(url,{method="GET",headers={},body,session="valid"}={}) {
+ function request(url,{method="GET",headers={},body,bodyBase64,session="valid"}={}) {
   const origin = new URL(url).origin;
   assert.ok([privateOrigin,quoteOrigin].includes(origin),"Production or external navigation is blocked");
   const input = new Headers(headers);
   input.delete("Cf-Access-Jwt-Assertion");
   if(origin===privateOrigin && session!=="none"){
-   assert.ok(["valid","expired"].includes(session),"Invalid test session");
-   input.set("Cf-Access-Jwt-Assertion",session==="valid"?valid:expired);
+   assert.ok(Object.hasOwn(tokens,session),"Invalid test session");
+   input.set("Cf-Access-Jwt-Assertion",tokens[session]);
   }
-  return worker.fetch(new Request(url,{method,headers:input,body}),env);
+  return worker.fetch(new Request(url,{method,headers:input,body:bodyBase64 ? Buffer.from(bodyBase64,"base64") : body}),env);
  }
 
  return {
