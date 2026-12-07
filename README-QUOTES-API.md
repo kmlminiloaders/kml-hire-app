@@ -1,6 +1,8 @@
 # KML Hire Manager — Quotes API
 
-This repository contains the KML Hire Manager front end (GitHub Pages) and a Cloudflare Worker + D1 backend for secure customer quote links and acceptance.
+The production management app uses Cloudflare Access at [app.kmlminiloaders.com.au](https://app.kmlminiloaders.com.au). Its Cloudflare Worker serves the private app and customer quote links, and D1 stores the business ledger, customer profiles and issued documents. Release using the approved GitHub Actions workflow from `main`. See the [release readiness audit](docs/PROJECT_STATUS.md) and [test runbook](docs/TESTING.md).
+
+The GitHub Pages frontend is a legacy compatibility app. The manual setup below documents the older quote API and is for an isolated instance or recovery reference.
 
 ## What the quote backend does
 

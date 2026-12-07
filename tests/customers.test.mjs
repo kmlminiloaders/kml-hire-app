@@ -23,12 +23,14 @@ test("the private register distinguishes profiles, validates input and prevents 
  assert.equal(first.status,201);
  assert.equal(first.headers.get("Cache-Control"),"no-store");
  assert.equal((await staff(app,path,profile)).status,200);
- assert.equal((await staff(app,"/api/customers/"+second,{...profile,email:"other@example.invalid",phone:"0400 100 000"})).status,201);
+ assert.equal((await staff(app,"/api/customers/"+second,{...profile,email:"other@example.invalid",phone:"+61 (2) 8000.1000"})).status,201);
  const matches = await (await staff(app,"/api/customers/search",{query:"synthetic"})).json();
  assert.deepEqual(new Set(matches.customers.map(customer=>customer.id)),new Set([id,second]));
  assert.ok(matches.customers.every(customer=>!Object.hasOwn(customer,"notes")));
- const phone = await (await staff(app,"/api/customers/search",{query:"0400123456"})).json();
- assert.deepEqual(phone.customers.map(customer=>customer.id),[id]);
+ for(const [query,expected] of [["0400123456",id],["+61 400 123 456",id],["(02) 8000 1000",second]]){
+  const phone=await (await staff(app,"/api/customers/search",{query})).json();
+  assert.deepEqual(phone.customers.map(customer=>customer.id),[expected]);
+ }
  assert.deepEqual((await (await staff(app,"/api/customers/search",{query:"%"})).json()).customers,[]);
  const edit = {...profile,revision:1,phone:"0400 222 333"};
  assert.equal((await (await staff(app,path,edit)).json()).customer.revision,2);
@@ -56,6 +58,7 @@ test("explicit links carry booking history and quote details remain private", as
  const {html:printed} = await (await staff(app,"/api/quote-print",{...quote,total:300,quoteNumber:saved.quoteNumber})).json();
  assert.match(publicPage,/Synthetic job site/);
  for(const document of [publicPage,printed]){
+  assert.match(document,/<svg[^>]+aria-label="Kendenup Mini Loaders"/);
   for(const privateValue of [id,profile.address,profile.notes]) assert.ok(!document.includes(privateValue));
  }
  const linked = {id:"linked-job",customer:profile.name,customerId:id,customerAddress:profile.address,type:"wet",total:300,paid:false};

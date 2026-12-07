@@ -17,11 +17,17 @@ export async function customerExists(db, id) {
 async function searchCustomers(db, query) {
  const text = query.trim().slice(0, 120);
  const pattern = "%" + text.replace(/[\\%_]/g, "\\$&") + "%";
- const digits = /^[+()\d\s-]+$/.test(text) ? text.replace(/\D/g, "") : "";
- const {results} = await db.prepare(`SELECT id,name,phone,email,address FROM customers
+ const digits = /^[+().\d\s-]+$/.test(text) ? text.replace(/\D/g, "") : "";
+ const local = /^61[23478]\d{8}$/.test(digits) ? "0" + digits.slice(2) : digits;
+ const {results} = await db.prepare(`WITH contacts AS (
+  SELECT id,name,phone,email,address,
+   replace(replace(replace(replace(replace(replace(replace(phone,' ',''),'-',''),'(',''),')',''),'+',''),'.',''),char(9),'') AS digits
+  FROM customers
+ ) SELECT id,name,phone,email,address FROM contacts
   WHERE name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\'
-     OR (? <> '' AND replace(replace(replace(replace(replace(phone,' ',''),'-',''),'(',''),')',''),'+','') LIKE ?)
-  ORDER BY name COLLATE NOCASE,id LIMIT 51`).bind(pattern, pattern, pattern, digits, "%" + digits + "%").all();
+     OR (? <> '' AND (digits LIKE ? OR
+       (CASE WHEN digits GLOB '61[23478][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' THEN '0'||substr(digits,3) ELSE digits END) LIKE ?))
+  ORDER BY name COLLATE NOCASE,id LIMIT 51`).bind(pattern, pattern, pattern, digits, "%" + digits + "%", "%" + local + "%").all();
  return response({customers:results.slice(0,50), more:results.length > 50});
 }
 
