@@ -74,3 +74,21 @@ CREATE TABLE IF NOT EXISTS kml_cleanup_archives (
  backup TEXT NOT NULL,
  invoice_numbers TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS customers (
+ id TEXT PRIMARY KEY,
+ name TEXT NOT NULL,
+ phone TEXT NOT NULL DEFAULT '',
+ email TEXT NOT NULL DEFAULT '',
+ address TEXT NOT NULL DEFAULT '',
+ notes TEXT NOT NULL DEFAULT '',
+ revision INTEGER NOT NULL DEFAULT 1,
+ updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quote_customer_details (
+ quote_id TEXT PRIMARY KEY REFERENCES quotes(id),
+ customer_id TEXT REFERENCES customers(id),
+ address TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_quote_customer_details_customer ON quote_customer_details(customer_id);

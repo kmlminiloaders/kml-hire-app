@@ -192,6 +192,81 @@ class HireFlows(unittest.TestCase):
         self.assertEqual([mail["to"] for mail in self.command("outbox")],
                          [[EMAIL], ["owner@example.invalid"], [EMAIL]])
 
+    def test_saved_customer_autofills_on_another_device_and_keeps_linked_history(self):
+        phone, _ = self.open_staff_app()
+        self.go(phone, "customers")
+        phone.get_by_role("button", name="New customer").click()
+        self.fill(phone, registerName=CUSTOMER, registerPhone="0400 123 456", registerEmail=EMAIL,
+                  registerAddress="Synthetic customer address", registerNotes="Internal contact note")
+        phone.get_by_role("button", name="Save customer", exact=True).click()
+        expect(phone.locator("#customerProfileStatus")).to_have_text("Customer saved.")
+        profile, = self.json_api("/api/customers")["customers"]
+
+        desktop, _ = self.open_staff_app(width=1280)
+        self.go(desktop, "newjob")
+        self.fill(desktop, location="Separate synthetic job site")
+        desktop.locator("#jobCustomerPicker summary").click()
+        self.fill(desktop, jobCustomerSearch="0400123456")
+        desktop.locator("#jobCustomerMatches").get_by_role("button", name=CUSTOMER, exact=False).click()
+        expect(desktop.locator("#customer")).to_have_value(CUSTOMER)
+        expect(desktop.locator("#phone")).to_have_value("0400 123 456")
+        expect(desktop.locator("#jobEmail")).to_have_value(EMAIL)
+        expect(desktop.locator("#jobCustomerAddress")).to_have_value("Synthetic customer address")
+        expect(desktop.locator("#location")).to_have_value("Separate synthetic job site")
+        desktop.get_by_role("button", name="Save job").click()
+        self.wait_for_sync(desktop)
+        original, = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual(original["customerId"], profile["id"])
+        self.assertEqual(original["customerAddress"], "Synthetic customer address")
+
+        self.go(desktop, "quotes")
+        self.fill(desktop, qLocation="Separate synthetic quote site", qDescription="Synthetic repeat hire")
+        desktop.locator("#quoteCustomerPicker summary").click()
+        self.fill(desktop, quoteCustomerSearch="Synthetic")
+        desktop.locator("#quoteCustomerMatches").get_by_role("button", name=CUSTOMER, exact=False).click()
+        expect(desktop.locator("#qEmail")).to_have_value(EMAIL)
+        expect(desktop.locator("#quoteCustomerAddress")).to_have_value("Synthetic customer address")
+        expect(desktop.locator("#qLocation")).to_have_value("Separate synthetic quote site")
+        desktop.get_by_role("button", name="Save quote").click()
+        expect(desktop.locator("#quotesTable")).to_contain_text(CUSTOMER)
+        saved, = self.json_api("/api/quotes")["quotes"]
+        self.assertEqual(saved["customer_id"], profile["id"])
+        self.assertEqual(saved["customer_address"], "Synthetic customer address")
+
+        phone.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
+        expect(phone.locator("#customerJobHistory")).to_contain_text("Unpaid")
+        expect(phone.locator("#customerQuoteHistory")).to_contain_text(saved["quote_number"])
+        self.fill(phone, registerAddress="Updated synthetic address")
+        phone.get_by_role("button", name="Save customer", exact=True).click()
+        expect(phone.locator("#customerProfileStatus")).to_have_text("Customer saved.")
+        self.assertEqual(self.json_api("/api/ledger")["record"]["jobs"], [original])
+
+        self.go(desktop, "newjob")
+        self.fill(desktop, customer="Second Synthetic Customer", phone="0400 555 555")
+        desktop.get_by_role("button", name="Save details to Customers").click()
+        expect(desktop.locator("#jobCustomerLinkStatus")).to_have_text("Linked to Second Synthetic Customer")
+        self.assertEqual(len(self.json_api("/api/customers")["customers"]), 2)
+        self.assertEqual(self.command("outbox"), [])
+
+        shared = self.command("request", url=APP + f"/api/quotes/{saved['id']}/share", options={
+            "method": "POST", "headers": {"Origin": APP}, "body": "{}",
+        })
+        self.assertEqual(shared["status"], 200)
+        customer, _ = self.new_page(session="none")
+        customer.goto(json.loads(shared["body"])["acceptUrl"])
+        expect(customer.locator("body")).not_to_contain_text("Synthetic customer address")
+        customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[name="agree"]').check()
+        customer.get_by_role("button", name="Accept quote").click()
+        expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        self.go(desktop, "jobs")
+        expect(desktop.locator("#jobsTable tbody tr")).to_have_count(2)
+        self.wait_for_sync(desktop)
+        converted = next(job for job in self.json_api("/api/ledger")["record"]["jobs"] if job.get("quoteId") == saved["id"])
+        self.assertEqual(converted["customerId"], profile["id"])
+        self.assertEqual(converted["customerAddress"], "Synthetic customer address")
+        self.assertEqual(converted["location"], "Separate synthetic quote site")
+
     def test_paid_jobs_and_expenses_update_dashboard_and_sync_between_devices(self):
         first, _ = self.open_staff_app()
         self.create_job(first)

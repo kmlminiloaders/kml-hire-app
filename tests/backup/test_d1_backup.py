@@ -91,6 +91,8 @@ INSERT INTO signed_handovers VALUES('synthetic-job','{{}}','{stamp}');
 INSERT INTO hire_returns VALUES('synthetic-job','{{}}','{stamp}');
 INSERT INTO receipts VALUES(8,'{{}}','{stamp}',NULL);
 INSERT INTO kml_cleanup_archives VALUES('synthetic-archive','{stamp}',NULL,'{{}}','[]');
+INSERT INTO customers(id,name,email,updated_at) VALUES('00000000-0000-4000-8000-000000000001','Synthetic customer','backup@example.invalid','{stamp}');
+INSERT INTO quote_customer_details VALUES('synthetic-quote','00000000-0000-4000-8000-000000000001','Synthetic customer address');
 """)
             self.expected = self.read_tables(database)
             self.source.write_text("\n".join(database.iterdump()), encoding="utf-8")
@@ -99,7 +101,7 @@ INSERT INTO kml_cleanup_archives VALUES('synthetic-archive','{stamp}',NULL,'{{}}
 
     @staticmethod
     def read_tables(db):
-        tables = "quotes kml_ledger invoices handover_drafts signed_handovers hire_returns receipts kml_cleanup_archives sqlite_sequence".split()
+        tables = "quotes kml_ledger invoices handover_drafts signed_handovers hire_returns receipts kml_cleanup_archives customers quote_customer_details sqlite_sequence".split()
         return {table: db.execute(f"SELECT * FROM {table}").fetchall() for table in tables}
 
     def invoke(self, *args, **overrides):
