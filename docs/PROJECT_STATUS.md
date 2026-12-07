@@ -1,21 +1,20 @@
 # KML development checklist
 
-PR #42 deployed the draft sync and wet-hire document changes on 6 December 2026. The [Worker deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47617585285) and [Pages build](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47617557311) succeeded. Production smoke checks verified the published files, quote Worker responses and the private app’s authentication boundary. Workflow tests use synthetic records and emulated devices. The owner previously confirmed the approved nine-record cleanup from PR #41.
+PR #43 deployed the return inspection report on 6 December 2026. The Worker and Pages builds succeeded. Production smoke checks verified the published files, quote Worker responses and private authentication, including the return PDF route. Workflow tests use synthetic records and emulated devices. PR #42 previously deployed draft sync and wet-hire document protection. The owner confirmed the approved nine-record cleanup from PR #41. [PR #43 Worker deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47618843458) · [Pages build](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47618808814)
 
 ## 1. Reliability and security
 
 - **Completed and tested.** The private Worker validates Cloudflare Access tokens. The tests cover expired sessions, refresh after sign-in, revision checks on shared jobs and expenses, and protection against deleting jobs with signed collections. Device-level draft saving is available for collection and return. The original suite verifies return recovery after a failed submission and a refresh.
 - **Deployed and tested in isolation.** Collection and return drafts sync automatically between authorised devices. Draft editing is revisioned, local work is retained while the app is offline or signed out, and conflicting copies require an explicit choice. The private API excludes in-progress signatures, acceptance and photos. Playwright covers phone and tablet edits, desktop return recovery, losing connectivity, refresh and session expiry. Unsaved signatures stay in the open form and need recapture after a reload.
-- **Outstanding.** Confirm production Cloudflare Access application and policy session durations. Add individual staff permissions and an access review. The current app grants the same application access to staff admitted by the Cloudflare policy. The Worker code cannot establish which people are on that policy or the configured session duration.
-- **Local restore tested, production configuration outstanding.** The local Wrangler D1 export and restore drill verified all eight application tables, database integrity and the next invoice number. The app’s JSON export is a device backup. The cleanup archive restores a selected subset of records. Confirm production D1 Time Travel settings and approved secure backup storage through authorised infrastructure access. Never restore a test backup into production.
-- **Blocked on decisions and access.** Confirm what the owner, Megan and Lucas may view and change before enforcing roles. Verify production Access and backup settings using authorised Cloudflare access. No credentials belong in GitHub or chat.
+- **Audited, permissions and settings outstanding.** The Worker verifies Cloudflare identity tokens and applies one staff permission level across the finance, booking, document and cleanup routes. Assign staff identities and approve per-person permissions before enforcing roles. Trusted-device login duration belongs in the Cloudflare application and policy configuration. The Worker must continue enforcing token expiry. The production access policies and current duration require authorised Cloudflare access. [Cloudflare session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+- **Implemented and tested in isolation, production activation pending.** The scheduled D1 workflow verifies the SQL, encrypts it, and checks the copy stored in private R2. A local encrypted restore verified all eight application tables, database integrity and invoice numbering. Approve the workflow and provision the private backup bucket, credentials and recovery key recipient before enabling it. Verify the first real snapshot locally with the custodian. Confirm the production D1 Time Travel window through authorised infrastructure access. [Backup and recovery runbook](BACKUPS.md)
 
 ## 2. Dry hire
 
 - **Completed and tested.** Direct booking through **+ New job**, automatic attachment totals for multi-day hires, a manually adjustable return time, the $50 default excess rate and per-booking override, the locked rate on recorded collections, attachment demonstrations, single-tap inspection choices and server-calculated excess hours and proposed charges. The standard six-hour daily allowance accumulates across the booked hire period. The app saves and retrieves signed pilot data and can generate a collection PDF from the saved record.
 - **Implemented and tested in isolation.** Direct bookings can now save an email address, which the signed collection report uses. Tests cover the collection PDF email attachment through the mock provider, pickup and expected return in dry-hire invoice data and email, and a return with both a partial bond refund and deduction. Add negative cases for incorrect bond settlements and verify delivery in an authorised environment.
 - **Confirmed business rule.** Power head hire is $60 per day. This matches the app’s built-in rate. Settings remains editable for business-approved overrides. Existing saved prices and bookings are retained.
-- **Implemented and tested in isolation.** Staff can download the saved dry-hire return inspection PDF or email it to the saved customer address. The report shows the recorded checks, condition, dates, meter values, bond settlement and proposed excess charge. Live release approval is pending.
+- **Deployed and tested in isolation.** Staff can download the saved dry-hire return inspection PDF or email it to the saved customer address. The report shows the recorded checks, condition, dates, meter values, bond settlement and proposed excess charge. The live endpoint requires sign-in.
 - **Outstanding.** Review the operator’s approval and billing workflow for excess charges. Verify coverage of every supported attachment against approved induction material.
 - **Blocked on approval.** Integrate final approved terms and retain their version and acceptance. The current collection agreement is a pilot. Leave the production signature gate in place until the agreement and security are approved.
 
@@ -36,8 +35,9 @@ PR #42 deployed the draft sync and wet-hire document changes on 6 December 2026.
 
 ## Development order
 
-1. Confirm Access policy and production backup settings with authorised access. Review the return report for release.
-2. Automate the remaining dry-hire workflow checks. Keep real signing behind approval.
-3. Build the shared customer register with the agreed staff access and document retention rules.
-4. Verify public document content, then implement approved correction and voiding procedures.
-5. Prepare any further cleanup as a read-only review, with backup and approval before applying it.
+1. Provision and activate encrypted production backups, then verify the first real restore in isolation.
+2. Confirm the production Access policy and configure individual staff permissions and trusted-device sessions.
+3. Build the shared customer register with repeat customer autofill.
+4. Add private identification and machine condition photo storage with approved access and retention.
+5. Integrate the final approved Terms of Hire. Keep real signatures behind approval.
+6. Implement approved invoice and receipt corrections and complete the branding review. Prepare any further cleanup as a read-only review and obtain approval before applying it.

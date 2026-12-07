@@ -1,0 +1,48 @@
+name: Back up KML production D1
+
+on:
+  schedule:
+    - cron: '15 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kml-production-d1-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && vars.KML_BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: kml-production-backups
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install export and encryption tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          npm install --prefix "$RUNNER_TEMP/kml-backup-tools" --no-audit --no-fund wrangler@4.171.0
+          command -v aws >/dev/null
+      - name: Export, verify, encrypt and store the backup
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.KML_BACKUP_D1_API_TOKEN }}
+          KML_BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.KML_BACKUP_R2_ACCESS_KEY_ID }}
+          KML_BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.KML_BACKUP_R2_SECRET_ACCESS_KEY }}
+          KML_BACKUP_BUCKET: ${{ vars.KML_BACKUP_BUCKET }}
+          KML_BACKUP_AGE_RECIPIENT: ${{ vars.KML_BACKUP_AGE_RECIPIENT }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          export PATH="$RUNNER_TEMP/kml-backup-tools/node_modules/.bin:$PATH"
+          python3 scripts/d1_backup.py backup
