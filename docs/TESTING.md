@@ -36,3 +36,5 @@ For a restore drill, use two temporary Wrangler projects configured with a dummy
 With `age` and `age-keygen` available, run `python3 -B -m unittest discover -s tests/backup -v` to check the encrypted archive and local recovery. These tests replace D1 and R2 calls with local fixtures. Encryption and recovery use real `age` and SQLite, including detection of a mismatched read-back, a wrong recovery key, unavailable storage and a missing table. [Production backup and recovery](BACKUPS.md)
 
 Customer register tests use separate browser sessions to create a synthetic profile, look it up from a job and quote, verify contact autofill and view linked history. Worker tests cover access restrictions, duplicate names, stale edits and the privacy of contact snapshots on customer-facing quotes. The migration adds empty tables and leaves older records in place.
+
+Customer document coverage opens a saved quote and downloads invoices, receipts, signed collection and return PDFs from the register. Worker tests check private access, saved document values, archive filtering and that opening a document leaves email delivery and stored records untouched.

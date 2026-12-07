@@ -1,6 +1,6 @@
 # KML development checklist
 
-PR #43 deployed the return inspection report on 6 December 2026. The Worker and Pages builds succeeded. Production smoke checks verified the published files, quote Worker responses and private authentication, including the return PDF route. Workflow tests use synthetic records and emulated devices. PR #42 previously deployed draft sync and wet-hire document protection. The owner confirmed the approved nine-record cleanup from PR #41. [PR #43 Worker deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47618843458) · [Pages build](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47618808814)
+PR #45 deployed the private customer register and repeat-customer autofill on 7 December 2026. The Worker and additive D1 migration succeeded, all 37 tests passed on `main`, and live customer endpoints required sign-in. PR #43 previously deployed return inspection reports. PR #42 deployed draft sync and wet-hire document protection. Workflow tests use synthetic records and emulated devices. The owner confirmed the approved nine-record cleanup from PR #41. [PR #45 Worker deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47776561976) · [Test results](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/47776496304)
 
 ## 1. Reliability and security
 
@@ -20,8 +20,9 @@ PR #43 deployed the return inspection report on 6 December 2026. The Worker and 
 
 ## 3. Customer register
 
-- **Implemented and tested in isolation.** The private Customers view saves contact details and private notes. Search from a job or quote to autofill name, phone, email and customer address. The job location remains a separate field. Profiles link to job and quote history through an explicit selection. Editing a profile preserves the contact snapshot on earlier records. Staff can link an existing job through its edit form. Existing records remain in place without automatic matching or import. The two customer tables are covered by the full D1 backup workflow. Production release approval is pending.
-- **Outstanding.** Add direct access to all historical documents and establish individual staff permissions, private file storage and retention before collecting identification or vehicle photos.
+- **Deployed and tested in isolation.** The private Customers view saves contact details and private notes. Search from a job or quote to autofill name, phone, email and customer address. The job location remains a separate field. Profiles link to job and quote history through an explicit selection. Editing a profile preserves the contact snapshot on earlier records. Staff can link an existing job through its edit form. Existing records remain in place without automatic matching or import. The two customer tables are covered by the full D1 backup workflow.
+- **Implemented and tested in isolation.** Customer history can print linked quotes and download saved invoices, receipts, signed collection reports and return inspection reports. Documents are rendered from their saved records. The history retains existing archive and deleted-quote handling. Production release approval is pending.
+- **Outstanding.** Establish individual staff permissions, private file storage and retention before collecting identification or vehicle photos. Final approved hire agreements and separate agreement signatures remain pending.
 
 ## 4. Quotes, invoices and receipts
 
@@ -38,7 +39,7 @@ PR #43 deployed the return inspection report on 6 December 2026. The Worker and 
 
 1. Provision and activate encrypted production backups, then verify the first real restore in isolation.
 2. Confirm the production Access policy and configure individual staff permissions and trusted-device sessions.
-3. Build the shared customer register with repeat customer autofill.
+3. Release direct document access from the customer register once approved.
 4. Add private identification and machine condition photo storage with approved access and retention.
 5. Integrate the final approved Terms of Hire. Keep real signatures behind approval.
 6. Implement approved invoice and receipt corrections and complete the branding review. Prepare any further cleanup as a read-only review and obtain approval before applying it.

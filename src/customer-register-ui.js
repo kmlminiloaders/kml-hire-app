@@ -77,21 +77,52 @@ async function saveCustomerFromBooking(kind){
  finally{form.save.disabled=false;}
 }
 
+function customerPdfButton(label,path){
+ const button=document.createElement('button');
+ button.type='button';button.className='btn small';button.textContent=label;
+ button.addEventListener('click',async()=>{
+  const status=registerElement('customerDocumentStatus');
+  status.textContent='Preparing '+label.toLowerCase()+'…';
+  button.disabled=true;
+  try{await downloadPrivatePdf(path);status.textContent='Download started.';}
+  catch(e){status.textContent=e.message;}
+  finally{button.disabled=false;}
+ });
+ return button;
+}
+
+function customerHistoryList(id,records,render){
+ const list=registerElement(id);
+ list.replaceChildren();
+ if(!records.length){
+  const empty=document.createElement('li');empty.textContent='No linked records.';list.append(empty);
+  return;
+ }
+ for(const record of records){const item=document.createElement('li');render(item,record);list.append(item);}
+}
+
 function renderCustomerHistory(data){
- const history=registerElement('customerHistory');
- const jobs=data.jobs.map(job=>{
+ registerElement('customerDocumentStatus').textContent='';
+ customerHistoryList('customerJobHistory',data.jobs,(item,job)=>{
   const invoice=job.invoice_number?' · Invoice INV-'+String(job.invoice_number).padStart(4,'0'):'';
   const receipt=job.receipt_number?' · Receipt RCT-'+String(job.receipt_number).padStart(4,'0'):'';
-  return (job.date||'Date to be confirmed')+' · '+(job.type==='dry'?'Dry hire':'Wet hire')+' · '+money(job.total)+' · '+(job.paid?'Paid':'Unpaid')+invoice+receipt;
+  item.textContent=(job.date||'Date to be confirmed')+' · '+(job.type==='dry'?'Dry hire':'Wet hire')+' · '+money(job.total)+' · '+(job.paid?'Paid':'Unpaid')+invoice+receipt;
+  const actions=document.createElement('div');actions.className='actions';
+  const id=encodeURIComponent(job.id);
+  if(job.invoice_number)actions.append(customerPdfButton('Invoice PDF','/api/invoices/'+job.invoice_number+'/pdf'));
+  if(job.receipt_number)actions.append(customerPdfButton('Receipt PDF','/api/receipts/'+job.receipt_number+'/pdf'));
+  if(job.has_collection)actions.append(customerPdfButton('Signed collection PDF','/api/signed-handovers/'+id+'/pdf'));
+  if(job.has_return)actions.append(customerPdfButton('Return inspection PDF','/api/hire-returns/'+id+'/pdf'));
+  if(actions.childElementCount)item.append(actions);
  });
- const quotes=data.quotes.map(quote=>quote.quote_number+' · '+(quote.job_date||quote.created_at.slice(0,10))+' · '+money(quote.total)+' · '+quoteStatusLabel(quote.status));
- for(const [id,rows] of [['customerJobHistory',jobs],['customerQuoteHistory',quotes]]){
-  const list=registerElement(id);list.replaceChildren();
-  for(const label of rows.length?rows:['No linked records.']){
-   const item=document.createElement('li');item.textContent=label;list.append(item);
-  }
- }
- history.hidden=false;
+ customerHistoryList('customerQuoteHistory',data.quotes,(item,quote)=>{
+  item.textContent=quote.quote_number+' · '+(quote.job_date||quote.created_at.slice(0,10))+' · '+money(quote.total)+' · '+quoteStatusLabel(quote.status);
+  const actions=document.createElement('div');actions.className='actions';
+  const link=document.createElement('a');link.className='btn small';link.textContent='Print quote';
+  link.href='/api/quotes/'+encodeURIComponent(quote.id)+'/print';link.target='_blank';link.rel='noopener noreferrer';
+  actions.append(link);item.append(actions);
+ });
+ registerElement('customerHistory').hidden=false;
 }
 
 function showCustomerEditor(customer){
