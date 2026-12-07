@@ -1,4 +1,5 @@
 """Browser tests for the private app and customer quote site, backed by an in-memory Worker."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -82,13 +83,18 @@ class HireFlows(unittest.TestCase):
             if access.get("offline"):
                 route.abort("internetdisconnected")
                 return
-            result = self.command("request", url=request.url, options={
+            options = {
                 "method": request.method,
                 "headers": request.all_headers(),
-                "body": request.post_data,
                 "session": access["session"],
-            })
-            route.fulfill(status=result["status"], headers=result["headers"], body=result["body"])
+            }
+            if options["headers"].get("content-type") == "image/jpeg":
+                options["bodyBase64"] = base64.b64encode(request.post_data_buffer).decode()
+            else:
+                options["body"] = request.post_data
+            result = self.command("request", url=request.url, options=options)
+            body = base64.b64decode(result["body"]) if result["isPhoto"] else result["body"]
+            route.fulfill(status=result["status"], headers=result["headers"], body=body)
 
         context.route("**/*", dispatch)
         page = context.new_page()
@@ -150,6 +156,77 @@ class HireFlows(unittest.TestCase):
     def choose_handover(self, page, job_id):
         self.go(page, "dryhire")
         page.locator("#dhJob").select_option(job_id)
+
+    @staticmethod
+    def choose_dummy_photo(page, group):
+        png = page.evaluate("""() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 24;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'teal';
+            ctx.fillRect(0, 0, 32, 24);
+            return canvas.toDataURL().split(',')[1];
+        }""")
+        group.locator("input").set_input_files({
+            "name": "synthetic-photo.png", "mimeType": "image/png", "buffer": base64.b64decode(png),
+        })
+
+    def test_private_photos_sync_between_phone_and_tablet_after_session_expiry(self):
+        phone, access = self.open_staff_app(width=320)
+        job_id = self.create_job(phone, dry=True)
+        self.choose_handover(phone, job_id)
+        before = phone.locator("#hirePrivatePhotos details").filter(has_text="Before hire")
+        before.locator("summary").click()
+        self.choose_dummy_photo(phone, before)
+        access["session"] = "expired"
+        before.get_by_role("button", name="Save photo").click()
+        expect(before.get_by_role("status")).to_contain_text("Reconnect in a new tab")
+        access["session"] = "valid"
+        before.get_by_role("button", name="Save photo").click()
+        expect(before.get_by_role("status")).to_contain_text("Photo saved to the cloud")
+        self.assertEqual(phone.evaluate("document.documentElement.scrollWidth"), 320)
+
+        tablet, _ = self.open_staff_app(width=768)
+        self.choose_handover(tablet, job_id)
+        before = tablet.locator("#hirePrivatePhotos details").filter(has_text="Before hire")
+        before.locator("summary").click()
+        link = before.get_by_role("link", name="View photo", exact=False)
+        expect(link).to_have_count(1)
+        self.assertTrue(link.get_attribute("href").startswith(f"/api/photos/before/{job_id}/"))
+        with tablet.context.expect_page() as preview:
+            link.click()
+        expect(preview.value.locator("img")).to_be_visible()
+        self.assertEqual(preview.value.locator("img").evaluate("image => image.naturalWidth"), 32)
+
+        after = tablet.locator("#hirePrivatePhotos details").filter(has_text="After hire")
+        after.locator("summary").click()
+        self.choose_dummy_photo(tablet, after)
+        after.get_by_role("button", name="Save photo").click()
+        expect(after.get_by_role("status")).to_contain_text("Photo saved to the cloud")
+        self.assertEqual(tablet.evaluate("document.documentElement.scrollWidth"), 768)
+        self.assertEqual(len(self.json_api(f"/api/photos/after/{job_id}")["photos"]), 1)
+        self.assertEqual(self.command("outbox"), [])
+
+    def test_private_customer_photo_controls_only_appear_for_assigned_staff(self):
+        owner, _ = self.open_staff_app(width=768, session="owner")
+        self.create_job(owner, dry=True, save_customer=True)
+        self.go(owner, "customers")
+        owner.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
+        photos = owner.locator("#customerPrivatePhotos")
+        licence = photos.locator("details").filter(has_text="Driver licence")
+        licence.locator("summary").click()
+        self.choose_dummy_photo(owner, licence)
+        licence.get_by_role("button", name="Save photo").click()
+        expect(licence.get_by_role("status")).to_contain_text("Photo saved to the cloud")
+        expect(photos.get_by_text("Vehicle registration")).to_be_visible()
+
+        staff, _ = self.open_staff_app()
+        self.go(staff, "customers")
+        staff.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
+        expect(staff.locator("#customerHistory")).to_be_visible()
+        expect(staff.locator("#customerPrivatePhotos")).to_be_hidden()
+        self.assertEqual(self.command("outbox"), [])
 
     def assert_customer_downloads(self, page, documents):
         self.go(page, "customers")
@@ -490,10 +567,17 @@ class HireFlows(unittest.TestCase):
         page.get_by_role("button", name="Mark paid").click()
         expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
         self.wait_for_sync(page)
+        page.set_viewport_size({"width": 320, "height": 760})
         self.go(page, "invoices")
         expect(invoice_row.get_by_role("button", name="Send receipt")).to_be_visible()
         invoice_row.get_by_role("button", name="Send receipt").click()
         expect(invoice_row.get_by_role("button", name="Resend receipt")).to_be_visible()
+        self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+        for label, filename in [("Invoice PDF", "INV-0001.pdf"), ("Receipt PDF", "RCT-0001.pdf")]:
+            with page.expect_download() as info:
+                invoice_row.get_by_role("button", name=label, exact=True).click()
+            self.assertEqual(info.value.suggested_filename, filename)
+            self.assertTrue(Path(info.value.path()).read_bytes().startswith(b"%PDF"))
         self.assertEqual(self.json_api("/api/receipts")["receipts"][0]["payload"]["method"], "Cash")
         emails = self.command("outbox")
         self.assertEqual([mail["providerStatus"] for mail in emails], [502, 200, 200])

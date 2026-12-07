@@ -123,6 +123,7 @@ function renderCustomerHistory(data){
   actions.append(link);item.append(actions);
  });
  registerElement('customerHistory').hidden=false;
+ showPrivatePhotos('customerPrivatePhotos','identity',data.customer.id);
 }
 
 function showCustomerEditor(customer){
@@ -134,6 +135,7 @@ function showCustomerEditor(customer){
  registerElement('customerProfileStatus').textContent='';
  registerElement('customerEditor').hidden=false;
  registerElement('customerHistory').hidden=true;
+ showPrivatePhotos('customerPrivatePhotos','identity',null);
 }
 function canChangeCustomer(){
  return registerElement('customerEditor').hidden||profileBaseline===JSON.stringify(readCustomerFields(profileFieldIds))||confirm('Discard the unsaved customer changes?');
