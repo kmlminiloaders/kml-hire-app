@@ -124,12 +124,15 @@ class HireFlows(unittest.TestCase):
         for field, value in fields.items():
             page.locator("#" + field).fill(value)
 
-    def create_job(self, page, *, dry=False, days="1", attachment_values=(), email=""):
+    def create_job(self, page, *, dry=False, days="1", attachment_values=(), email="", save_customer=False):
         self.go(page, "newjob")
         page.locator("#hireType").select_option("dry" if dry else "wet")
         self.fill(page, customer=CUSTOMER)
         if email:
             self.fill(page, jobEmail=email)
+        if save_customer:
+            page.get_by_role("button", name="Save details to Customers").click()
+            expect(page.locator("#jobCustomerLinkStatus")).to_contain_text(CUSTOMER)
         if dry:
             page.locator("#days").select_option(days)
             for value in attachment_values:
@@ -147,6 +150,15 @@ class HireFlows(unittest.TestCase):
     def choose_handover(self, page, job_id):
         self.go(page, "dryhire")
         page.locator("#dhJob").select_option(job_id)
+
+    def assert_customer_downloads(self, page, documents):
+        self.go(page, "customers")
+        page.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
+        for button, filename in documents:
+            with page.expect_download() as info:
+                page.locator("#customerJobHistory").get_by_role("button", name=button, exact=True).click()
+            self.assertEqual(info.value.suggested_filename, filename)
+            self.assertTrue(Path(info.value.path()).read_bytes().startswith(b"%PDF"))
 
     def test_access_denies_an_expired_session_and_login_survives_refresh(self):
         page, access = self.new_page(session="expired")
@@ -236,6 +248,12 @@ class HireFlows(unittest.TestCase):
         phone.locator("#customerRegisterResults").get_by_role("button", name=CUSTOMER, exact=False).click()
         expect(phone.locator("#customerJobHistory")).to_contain_text("Unpaid")
         expect(phone.locator("#customerQuoteHistory")).to_contain_text(saved["quote_number"])
+        phone.context.add_init_script("window.print = () => {}")
+        with phone.context.expect_page() as quote_print:
+            phone.locator("#customerQuoteHistory").get_by_role("link", name="Print quote").click()
+        expect(quote_print.value.locator("body")).to_contain_text(saved["quote_number"])
+        expect(quote_print.value.locator("body")).not_to_contain_text("Synthetic customer address")
+        quote_print.value.close()
         self.fill(phone, registerAddress="Updated synthetic address")
         phone.get_by_role("button", name="Save customer", exact=True).click()
         expect(phone.locator("#customerProfileStatus")).to_have_text("Customer saved.")
@@ -352,7 +370,7 @@ class HireFlows(unittest.TestCase):
 
     def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
         page, access = self.open_staff_app()
-        job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"), email=EMAIL)
+        job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"), email=EMAIL, save_customer=True)
         expect(page.locator("#jobsTable")).to_contain_text("$1,285.00")
         page.get_by_role("button", name="Mark paid").click()
         expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
@@ -435,10 +453,15 @@ class HireFlows(unittest.TestCase):
             page.get_by_role("button", name="Email return inspection PDF").click()
         self.assertEqual(sent_report.value.status, 200)
         self.assertEqual(self.command("outbox")[-1]["attachments"][0]["filename"], f"KML-return-{job_id}.pdf")
+        self.assert_customer_downloads(page, [
+            ("Signed collection PDF", f"KML-collection-{job_id}.pdf"),
+            ("Return inspection PDF", f"KML-return-{job_id}.pdf"),
+        ])
+        self.assertEqual(len(self.command("outbox")), 2)
 
     def test_invoice_retry_and_cash_receipt_have_real_pdf_attachments(self):
         page, _ = self.open_staff_app()
-        job_id = self.create_job(page, dry=True)
+        job_id = self.create_job(page, dry=True, save_customer=True)
         self.choose_handover(page, job_id)
         self.fill(page, dhOut="2026-12-05T09:15")
         expect(page.locator("#dhDue")).to_have_value("2026-12-06T09:15")
@@ -480,6 +503,8 @@ class HireFlows(unittest.TestCase):
             [attachment] = mail["attachments"]
             self.assertEqual(attachment["filename"], filename)
             self.assertEqual(self.command("pdf-pages", pdf=attachment["content"]), 1)
+        self.assert_customer_downloads(page, [("Invoice PDF", "INV-0001.pdf"), ("Receipt PDF", "RCT-0001.pdf")])
+        self.assertEqual(self.command("outbox"), emails)
 
     def test_cleanup_preview_projects_totals_without_removing_records(self):
         kept_one, kept_two, test_customer = "Demo Alpha", "Demo Beta", "Synthetic Test Record"

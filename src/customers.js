@@ -31,11 +31,14 @@ async function history(db, id) {
  const [{results:jobs},{results:quotes}] = await db.batch([
   db.prepare(`SELECT json_extract(job.value,'$.id') AS id, json_extract(job.value,'$.date') AS date,
    json_extract(job.value,'$.type') AS type, json_extract(job.value,'$.total') AS total,
-   json_extract(job.value,'$.paid') AS paid, invoice.number AS invoice_number, receipt.invoice_number AS receipt_number
+   json_extract(job.value,'$.paid') AS paid, invoice.number AS invoice_number, receipt.invoice_number AS receipt_number,
+   collection.job_id IS NOT NULL AS has_collection, returned.job_id IS NOT NULL AS has_return
    FROM kml_ledger, json_each(kml_ledger.payload,'$.jobs') AS job
    LEFT JOIN quote_customer_details AS detail ON detail.quote_id=json_extract(job.value,'$.quoteId')
    LEFT JOIN invoices AS invoice ON invoice.job_id=json_extract(job.value,'$.id') AND ${invoiceOutsideArchive("invoice.number")}
    LEFT JOIN receipts AS receipt ON receipt.invoice_number=invoice.number
+   LEFT JOIN signed_handovers AS collection ON collection.job_id=json_extract(job.value,'$.id')
+   LEFT JOIN hire_returns AS returned ON returned.job_id=json_extract(job.value,'$.id')
    WHERE kml_ledger.id=1 AND (json_extract(job.value,'$.customerId')=?
     OR (json_type(job.value,'$.customerId') IS NULL AND detail.customer_id=?))
    ORDER BY date DESC, id LIMIT 250`).bind(id,id),
