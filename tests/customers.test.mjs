@@ -58,7 +58,7 @@ test("explicit links carry booking history and quote details remain private", as
  const {html:printed} = await (await staff(app,"/api/quote-print",{...quote,total:300,quoteNumber:saved.quoteNumber})).json();
  assert.match(publicPage,/Synthetic job site/);
  for(const document of [publicPage,printed]){
-  assert.match(document,/<svg[^>]+aria-label="Kendenup Mini Loaders"/);
+  assert.match(document,/<img[^>]+alt="Kendenup Mini Loaders"/);
   for(const privateValue of [id,profile.address,profile.notes]) assert.ok(!document.includes(privateValue));
  }
  const linked = {id:"linked-job",customer:profile.name,customerId:id,customerAddress:profile.address,type:"wet",total:300,paid:false};

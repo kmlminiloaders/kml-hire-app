@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { brandArtworkBytes } from "../branding.js";
 
 const aud = amount => new Intl.NumberFormat("en-AU", {style:"currency",currency:"AUD"}).format(Number(amount) || 0);
 const perthTime = value => new Date(value).toLocaleString("en-AU", {timeZone:"Australia/Perth"});
@@ -11,14 +12,16 @@ async function createReport(title) {
  const document = await PDFDocument.create();
  const font = await document.embedFont(StandardFonts.Helvetica);
  const bold = await document.embedFont(StandardFonts.HelveticaBold);
+ const artwork = await document.embedJpg(brandArtworkBytes());
  const ink = rgb(.06,.12,.13), teal = rgb(.03,.48,.47), white = rgb(1,1,1);
  let page, y;
 
  function nextPage() {
   page = document.addPage([595,842]);
   page.drawRectangle({x:0,y:760,width:595,height:82,color:ink});
-  page.drawText("KENDENUP MINI LOADERS", {x:35,y:803,size:20,font:bold,color:white});
-  page.drawText(title, {x:35,y:779,size:12,font:bold,color:white});
+  page.drawImage(artwork, {x:35,y:771,...artwork.scaleToFit(92,62)});
+  page.drawText("KENDENUP MINI LOADERS", {x:146,y:803,size:18,font:bold,color:white});
+  page.drawText(title, {x:146,y:779,size:12,font:bold,color:white});
   y = 730;
  }
 

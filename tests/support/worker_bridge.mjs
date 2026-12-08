@@ -22,7 +22,7 @@ try{
    const command = JSON.parse(line);
    if(command.operation==="request"){
     const response = await worker.request(command.url,command.options);
-    const isPhoto=response.headers.get("Content-Type")==="image/jpeg";
+    const isPhoto=/^image\//.test(response.headers.get("Content-Type")||"");
     const body=isPhoto ? Buffer.from(await response.arrayBuffer()).toString("base64") : await response.text();
     result = {status:response.status,headers:Object.fromEntries(response.headers),body,isPhoto};
    }else if(command.operation==="outbox"){
