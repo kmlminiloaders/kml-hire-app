@@ -28,8 +28,11 @@ class HireFlows(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
+        command = ["node", "tests/support/worker_bridge.mjs"]
+        if self._testMethodName == "test_booking_and_finance_staff_have_separate_workspaces":
+            command.append("--scoped-staff")
         self.worker = subprocess.Popen(
-            ["node", "tests/support/worker_bridge.mjs"],
+            command,
             cwd=ROOT, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         )
         self.addCleanup(self.close_worker)
@@ -246,11 +249,49 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(page.reload().status, 200)
         self.wait_for_sync(page)
 
+    def test_booking_and_finance_staff_have_separate_workspaces(self):
+        booking, _ = self.open_staff_app()
+        expect(booking.locator('button[data-view="invoices"]')).to_be_hidden()
+        expect(booking.locator('button[data-view="expenses"]')).to_be_hidden()
+        job = self.create_job(booking, dry=True, email=EMAIL)
+        expect(booking.locator("#jobsTable").get_by_role("button", name="Mark paid")).to_have_count(0)
+        self.choose_handover(booking, job)
+        self.fill(booking, dhOut="2026-12-05T09:15")
+        expect(booking.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+
+        finance, _ = self.open_staff_app(width=768, session="other")
+        expect(finance.locator('button[data-view="newjob"]')).to_be_hidden()
+        expect(finance.locator('button[data-view="customers"]')).to_be_hidden()
+        self.go(finance, "settings")
+        self.fill(finance, invABN="00000000000", invAccountName="Synthetic account", invBSB="000000",
+                  invAccount="00000000")
+        finance.get_by_role("button", name="Save invoice details").click()
+        self.go(finance, "jobs")
+        expect(finance.locator("#jobsTable").get_by_role("button", name="Edit", exact=True)).to_have_count(0)
+        finance.get_by_role("button", name="Invoice", exact=True).click()
+        finance.locator("#invSend").click()
+        invoice = finance.locator("#invoiceTable tr").filter(has_text="INV-0001")
+        expect(invoice).to_contain_text("Sent")
+        [email] = self.command("outbox")
+        self.assertEqual(email["to"], [EMAIL])
+        self.assertIn("Pickup:", email["text"])
+        self.assertIn("Return due:", email["text"])
+
     def test_quote_email_without_mobile_and_customer_acceptance(self):
         page, _ = self.open_staff_app()
+        self.go(page, "settings")
+        expect(page.locator("#setTravelRate")).to_have_value("1.5")
+        self.fill(page, setTravelRate="2")
+        page.get_by_role("button", name="Save rates & settings").click()
         self.go(page, "quotes")
-        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qHours="3", qKm="40",
-                  qDescription="Synthetic site levelling")
+        self.fill(page, qHours="3", qKm="40")
+        expect(page.locator("#qTotal")).to_have_text("$470.00")
+        self.go(page, "settings")
+        self.fill(page, setTravelRate="1.5")
+        page.get_by_role("button", name="Save rates & settings").click()
+        self.go(page, "quotes")
+        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic site levelling", qKm="41")
+        self.fill(page, qKm="40")
         expect(page.locator("#qTotal")).to_have_text("$450.00")
         page.get_by_role("button", name="Save quote").click()
         row = page.locator("#quotesTable tr").filter(has_text=CUSTOMER)
