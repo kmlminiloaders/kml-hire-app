@@ -93,6 +93,7 @@ INSERT INTO receipts VALUES(8,'{{}}','{stamp}',NULL);
 INSERT INTO kml_cleanup_archives VALUES('synthetic-archive','{stamp}',NULL,'{{}}','[]');
 INSERT INTO customers(id,name,email,updated_at) VALUES('00000000-0000-4000-8000-000000000001','Synthetic customer','backup@example.invalid','{stamp}');
 INSERT INTO quote_customer_details VALUES('synthetic-quote','00000000-0000-4000-8000-000000000001','Synthetic customer address');
+INSERT INTO kml_business_settings VALUES(1,'{{"travelRate":1.5}}',1,'{stamp}');
 """)
             self.expected = self.read_tables(database)
             self.source.write_text("\n".join(database.iterdump()), encoding="utf-8")

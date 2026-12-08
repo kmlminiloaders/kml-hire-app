@@ -7,7 +7,7 @@ const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 export const limitedStaff = role => role==="booking" || role==="finance";
 
 export function staffRouteAllowed(role,path,method) {
- if(!limitedStaff(role) || path==="/api/ledger")return true;
+ if(!limitedStaff(role) || path==="/api/ledger" || path==="/api/business-settings")return true;
  if(role==="finance")return /^\/api\/(?:invoices|receipts|invoice-booking)(?:\/|$)/.test(path);
  if(method==="DELETE")return false;
  return /^\/api\/(?:customers|quotes|quote-print|photos|hire-agreement|hire-drafts|signed-handovers|hire-returns)(?:\/|$)/.test(path);

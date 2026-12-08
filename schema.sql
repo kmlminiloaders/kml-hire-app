@@ -92,3 +92,10 @@ CREATE TABLE IF NOT EXISTS quote_customer_details (
  address TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_quote_customer_details_customer ON quote_customer_details(customer_id);
+
+CREATE TABLE IF NOT EXISTS kml_business_settings (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ payload TEXT NOT NULL,
+ revision INTEGER NOT NULL,
+ updated_at TEXT NOT NULL
+);

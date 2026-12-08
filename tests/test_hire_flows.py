@@ -29,8 +29,10 @@ class HireFlows(unittest.TestCase):
 
     def setUp(self):
         command = ["node", "tests/support/worker_bridge.mjs"]
-        if self._testMethodName == "test_booking_and_finance_staff_have_separate_workspaces":
+        if self._testMethodName in ("test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
+        if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
+            command.append("--shared-settings")
         self.worker = subprocess.Popen(
             command,
             cwd=ROOT, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -321,6 +323,33 @@ class HireFlows(unittest.TestCase):
         self.assertEqual([(job["customer"], job["total"]) for job in jobs], [(CUSTOMER, 450)])
         self.assertEqual([mail["to"] for mail in self.command("outbox")],
                          [[EMAIL], ["owner@example.invalid"], [EMAIL]])
+
+    def test_business_settings_sync_after_explicit_publication(self):
+        owner, _ = self.open_staff_app(session="owner")
+        self.go(owner, "settings")
+        status = owner.locator("#sharedSettingsStatus")
+        expect(status).to_contain_text("before publishing")
+        self.fill(owner, setTravelRate="2")
+        owner.get_by_role("button", name="Save rates & settings").click()
+        expect(status).to_contain_text("revision 1")
+
+        booking, _ = self.open_staff_app(width=768)
+        self.go(booking, "settings")
+        expect(booking.locator("#sharedSettingsStatus")).to_contain_text("revision 1")
+        expect(booking.locator("#setTravelRate")).to_have_value("2")
+        expect(booking.get_by_role("button", name="Save rates & settings")).to_be_disabled()
+        self.go(booking, "quotes")
+        self.fill(booking, qHours="3", qKm="40")
+        expect(booking.locator("#qTotal")).to_have_text("$470.00")
+
+        self.fill(owner, setTravelRate="1.5")
+        owner.get_by_role("button", name="Save rates & settings").click()
+        expect(status).to_contain_text("revision 2")
+        expect(booking.locator("#qTotal")).to_have_text("$470.00")
+        self.go(booking, "settings")
+        booking.get_by_role("button", name="Load shared settings").click()
+        expect(booking.locator("#setTravelRate")).to_have_value("1.5")
+        self.assertEqual(self.command("outbox"), [])
 
     def test_saved_customer_autofills_on_another_device_and_keeps_linked_history(self):
         phone, _ = self.open_staff_app()

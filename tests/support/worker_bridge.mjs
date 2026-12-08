@@ -7,6 +7,7 @@ const scoped=process.argv.includes("--scoped-staff");
 const staffEnv=scoped ? {KML_STAFF_PERMISSIONS_ENABLED:"true",KML_STAFF_ROLES:JSON.stringify({
  "owner@example.invalid":"owner","operator@example.invalid":"booking","other@example.invalid":"finance",
 })} : undefined;
+if(scoped&&process.argv.includes("--shared-settings"))staffEnv.KML_SHARED_SETTINGS_ENABLED="true";
 const worker = await openWorker({photoEnv:syntheticPhotoEnv(),staffEnv});
 try{
  const setup = await worker.request(privateOrigin+"/api/ledger",{
