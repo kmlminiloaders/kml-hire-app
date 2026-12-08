@@ -10,7 +10,7 @@ This list groups the steps that need the KML owner or an authorised account hold
 ## 2. Confirm individual access and the shared settings source
 
 - Confirm the individual Cloudflare sign-in accounts for you, Megan and Lucas through an approved channel. Choose **Owner**, **Booking**, **Finance**, or **Full staff** for each. The proposed booking role covers quotes, bookings and handovers. Finance covers invoices, receipts, payments and expenses. Full staff combines operational and financial access. Decide the trusted-device session duration before enabling enforcement. [Staff access and rollout](STAFF_ACCESS.md) · [Cloudflare dashboard](https://dash.cloudflare.com/)
-- Identify the device whose current Settings are authoritative for the initial shared copy. Review hire and attachment rates, the adjustable $1.50/km return-distance formula, tax and GST settings, and invoice payment details there. The developer can build and test synchronization with dummy values before the owner decides when to publish those settings.
+- Identify the device whose current Settings are authoritative for the initial shared copy. Review hire and attachment rates, the adjustable $1.50/km return-distance formula, tax and GST settings, and invoice payment details there. When the isolated checks and release approval are complete, publish those saved values once from that device. [Shared settings rollout](SHARED_SETTINGS.md)
 
 ## 3. Approve photos, retention and production signing separately
 
