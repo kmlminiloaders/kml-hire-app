@@ -4,10 +4,14 @@ import { openWorker, privateOrigin } from "./worker.mjs";
 import { syntheticPhotoEnv } from "./photos.mjs";
 
 const scoped=process.argv.includes("--scoped-staff");
-const staffEnv=scoped ? {KML_STAFF_PERMISSIONS_ENABLED:"true",KML_STAFF_ROLES:JSON.stringify({
+const excessReview=process.argv.includes("--excess-review");
+const staffEnv={};
+if(scoped||excessReview)staffEnv.KML_STAFF_ROLES=JSON.stringify({
  "owner@example.invalid":"owner","operator@example.invalid":"booking","other@example.invalid":"finance",
-})} : undefined;
+});
+if(scoped)staffEnv.KML_STAFF_PERMISSIONS_ENABLED="true";
 if(scoped&&process.argv.includes("--shared-settings"))staffEnv.KML_SHARED_SETTINGS_ENABLED="true";
+if(excessReview)staffEnv.KML_EXCESS_REVIEW_ENABLED="true";
 const worker = await openWorker({photoEnv:syntheticPhotoEnv(),staffEnv});
 try{
  const setup = await worker.request(privateOrigin+"/api/ledger",{

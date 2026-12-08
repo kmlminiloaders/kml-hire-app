@@ -99,3 +99,14 @@ CREATE TABLE IF NOT EXISTS kml_business_settings (
  revision INTEGER NOT NULL,
  updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS kml_excess_reviews (
+ job_id TEXT PRIMARY KEY REFERENCES hire_returns(job_id),
+ decision TEXT NOT NULL CHECK(decision IN ('approved','waived')),
+ reason TEXT NOT NULL,
+ reviewer_subject TEXT NOT NULL,
+ reviewer_email TEXT NOT NULL,
+ reviewed_at TEXT NOT NULL,
+ proposal TEXT NOT NULL,
+ return_recorded_at TEXT NOT NULL
+);

@@ -33,6 +33,8 @@ class HireFlows(unittest.TestCase):
             command.append("--scoped-staff")
         if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
             command.append("--shared-settings")
+        if self._testMethodName == "test_dry_hire_collection_and_return_after_forced_session_expiry":
+            command.append("--excess-review")
         self.worker = subprocess.Popen(
             command,
             cwd=ROOT, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -593,6 +595,19 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(signed["excessRate"], 50)
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
         self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
+        review = page.locator("#excessReviewPanel")
+        expect(review).to_contain_text("2 excess hours at $50.00/hour · $100.00 proposed.")
+        review.get_by_role("button", name="Waive charge").click()
+        expect(review.get_by_role("status")).to_contain_text("Enter a reason")
+        review.get_by_role("button", name="Approve excess hours").click()
+        expect(review.get_by_role("status")).to_contain_text("Approved for billing review")
+        desktop.reload()
+        self.wait_for_sync(desktop)
+        self.choose_handover(desktop, job_id)
+        expect(desktop.locator("#excessReviewPanel")).to_contain_text("Approved for billing review", timeout=12000)
+        self.assertEqual(self.json_api(f"/api/hire-returns/{job_id}")["record"], returned)
+        self.assertEqual(self.json_api("/api/invoices")["invoices"], [])
+        self.assertEqual(self.command("outbox"), [collection_email])
         pdf = self.json_api(f"/api/signed-handovers/{job_id}/pdf")["pdf"]
         self.assertGreaterEqual(self.command("pdf-pages", pdf=pdf), 1)
         with page.expect_download() as saved_report:
