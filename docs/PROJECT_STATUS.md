@@ -1,6 +1,6 @@
 # KML release readiness audit
 
-**As of 8 December 2026.** The production baseline is PR #49, commit `960736e`. The approved release passed 50 automated tests with dummy data, and signed-out live checks confirmed that invoice timing and other private routes require sign-in. Staff enforcement and photo collection are inactive, the scheduled backup job was skipped, and real-customer signing remains restricted. [Deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48004983438) · [Tests](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48002254619)
+**As of 8 December 2026.** The production baseline is PR #50, commit `07e4aab`. The approved release passed 54 automated tests with dummy data. Signed-out live checks confirmed the new shared-settings route requires sign-in. Staff enforcement, shared settings, backups, photo collection and real-customer signing remain inactive. [Deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48009556432) · [Tests](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48005309700)
 
 ## Completed, tested and deployed
 
@@ -25,7 +25,7 @@
 | Customer and condition photos | The code is deployed with no production R2 photo bindings. Separate access grants exist for driver licence and vehicle photos and for before/after photos linked to individual dry hires. Tests cover denied access, stripped camera metadata, saved record links, retries, cross-device views and local R2 recovery with a dummy image. Hosted validation and approved retention are pending. [Photo runbook](PRIVATE_PHOTOS.md) |
 | Signed collection and induction | The draft agreement and safety induction pilot preserves version, acceptance and immutable signatures when a synthetic pilot record is saved. The normal customer signing path remains restricted. The app supports an explicitly marked internal test workflow. The final signed hire agreement and a separate production signature record still need approval and development. |
 | Staff permission enforcement | PR #49 deployed separate booking and finance roles, filtered ledger views and protected writes. Enforcement is off. PR #48 added the optional identity and owner-cleanup checks. The broader Full staff role remains available. Deployment and activation are separate steps. [Staff access runbook](STAFF_ACCESS.md) |
-| Shared business settings | The candidate adds gated owner publication, separate booking and finance settings views and revision-checked sync across devices. The owner chooses the authoritative device and publishes explicitly. No production settings have been imported. [Shared settings rollout](SHARED_SETTINGS.md) |
+| Shared business settings | PR #50 deployed owner publication, separate booking and finance settings views and revision-checked sync across devices. The feature is inactive. The owner chooses the authoritative device and publishes explicitly. No production settings have been imported. [Shared settings rollout](SHARED_SETTINGS.md) |
 | Excess-hour review | The review candidate can save an operator decision against a completed return using its saved amount. Activation and the later billing process require owner approval. Invoices, receipts and payments are outside the review action. [Billing review](BILLING_REVIEW.md) |
 
 ## Outstanding development and verification
@@ -42,7 +42,7 @@
 
 ## Owner involvement and approval
 
-- **Code release.** Approve each production merge and deploy. PR #50 prepares shared business settings with activation off. The current staff, photo, backup and signature gates require separate approval.
+- **Code release.** Approve each production merge and deploy. PR #51 prepares the excess-hour review with activation off. The current staff, photo, backup and signature gates require separate approval.
 - **Access.** Confirm who needs full operational access, including finance, and who may use owner cleanup tools. Confirm the sign-in identities securely, the trusted-device session duration and whether any staff must be limited to bookings. Production Cloudflare changes and verification require authorized access; never share credentials in chat.
 - **Backups and photos.** Complete the deferred private credential setup when available. Approve photo collection purpose, category-level staff access, retention and recovery before any real uploads. Backup activation and photo activation each need separate approval.
 - **Business and legal decisions.** Provide approved Terms of Hire and the genuine branding asset when available. Approve real signing after the security and agreement checks. Confirm the existing travel formula, GST position and procedures for billable excess time, invoice/receipt corrections or any further cleanup before changing business records or calculations.
