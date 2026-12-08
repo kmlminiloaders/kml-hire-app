@@ -6,6 +6,12 @@ Both app versions reference the versioned branding assets in `brand/1e53b837d4c3
 
 The private app publishes a standalone web manifest. Android and desktop use 192 and 512 px PNG icons, with a separate maskable 512 px icon. Apple home screens use a 180 px touch icon. Browser tabs have a 32 px PNG and a multi-size ICO. The app uses versioned URLs for the images and links the manifest with the same version. Older private favicon and icon URLs redirect without caching. A shortcut with artwork cached by the operating system may need to be removed and added again if it still shows the previous icon after the approved release.
 
+## Refresh an existing Android icon
+
+1. Open KML on the phone, save any open form and wait for its **Saved** or **Cloud synced** status before closing it. Finish any in-progress signature while the form is still open.
+2. Connect to Wi‑Fi and power. Open the existing KML app once while online, then close it from Android’s recent apps screen. Chrome checks the installed icon periodically and applies an update after app windows are closed. The new dashboard artwork can appear before the home-screen icon updates. [Chrome manifest updates](https://web.dev/articles/manifest-updates#updates_on_chrome_for_android)
+3. For a separate home-screen shortcut, open the same KML address in the same Chrome profile, tap **⋮ → Add to Home screen**, and choose **Create shortcut** if it appears. Open it and confirm your records are visible. Keep the existing installation and Chrome’s site data in place. If Android offers **Remove from Home**, that option only removes the duplicate icon from the launcher. [Open KML Hire Manager](https://app.kmlminiloaders.com.au)
+
 ## Visual verification
 
 - Used isolated dummy records to inspect the dashboard on phone and desktop, online wet and dry quotes, quote acceptance, A4 print, invoice and receipt PDFs, every page of the collection and return PDFs, and customer email previews.
