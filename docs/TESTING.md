@@ -47,4 +47,6 @@ Scoped staff tests cover the booking-to-invoice handoff, blocked access to finan
 
 Shared settings tests check explicit owner publication, role-specific fields, the disabled default, idempotent retry, stale revisions, and applying changes on another device without updating a quote in progress. The encrypted recovery test includes the new D1 settings table.
 
+Branding tests verify the versioned artwork, icon dimensions and manifest parity between the private Worker and legacy Pages. They check that the actual artwork is embedded in invoices, receipts and reports. Browser checks load the artwork on the dashboard and customer quote. [Visual verification](BRANDING.md)
+
 Excess-hour review tests cover disabled access, scoped identities, saved proposal and waiver validation, two competing decisions, matching retries, retrieval on another device and preservation of invoices, ledger values, returned records and the simulated email outbox. The encrypted recovery fixture includes a saved review.

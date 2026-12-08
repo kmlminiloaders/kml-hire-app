@@ -309,9 +309,11 @@ class HireFlows(unittest.TestCase):
         [quote_mail] = self.command("outbox")
         self.assertEqual(quote_mail["to"], [EMAIL])
         self.assertNotIn("130.00", quote_mail["text"])
+        self.assertIn('/kml-artwork.jpg"', quote_mail["html"])
         link = next(part for part in quote_mail["text"].split() if part.startswith(QUOTES + "/q/"))
         customer, _ = self.new_page(session="none")
         customer.goto(link)
+        expect(customer.get_by_role("img", name="Kendenup Mini Loaders")).to_have_js_property("naturalWidth", 1024)
         expect(customer.locator("body")).to_contain_text("$450.00")
         expect(customer.locator("body")).not_to_contain_text("130.00")
         customer.locator('input[name="name"]').fill(CUSTOMER)
@@ -750,6 +752,7 @@ class HireFlows(unittest.TestCase):
 
     def test_dashboard_fits_a_phone_with_a_long_customer_name(self):
         page, _ = self.open_staff_app(width=360)
+        expect(page.locator(".top .brand img")).to_have_js_property("naturalWidth", 1024)
         self.go(page, "newjob")
         self.fill(page, customer="Synthetic long business name " + ("X" * 90))
         page.get_by_role("button", name="Save job").click()

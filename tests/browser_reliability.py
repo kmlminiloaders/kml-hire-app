@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
@@ -84,8 +85,10 @@ app.close();
         url, method = route.request.url, route.request.method
         if url in {HOST + "/", PAGES}:
             route.fulfill(content_type="text/html", body=self.private_html if url.startswith(HOST) else self.pages_html)
-        elif url == PAGES + "customer-documents.js":
-            route.fulfill(content_type="application/javascript", body=(ROOT / "customer-documents.js").read_text())
+        elif url in {PAGES + module for module in ("customer-documents.js", "branding.js", "brand-assets.js")}:
+            route.fulfill(content_type="application/javascript", body=(ROOT / url.removeprefix(PAGES)).read_text())
+        elif match := re.fullmatch(r"(?:" + re.escape(PAGES) + "|" + re.escape(HOST + "/") + r")(brand/[a-f0-9]{12}/[a-z0-9.-]+)", url):
+            route.fulfill(path=ROOT / match[1])
         elif url == HOST + "/api/ledger":
             if method == "POST":
                 data = route.request.post_data_json
