@@ -21,7 +21,7 @@ This list groups the steps that need the KML owner or an authorised account hold
 
 - Confirm who may approve or waive proposed excess hours and who may bill them. Decide the treatment when the original invoice has already been issued or paid. The review should preserve the original meter readings, booking rate and bond history.
 - Confirm who may issue corrections, when invoice reissue versus credit is appropriate, and how to record any refund or receipt correction. Existing issued numbers and original records must remain available. Review the handling and labels with the bookkeeper if needed before production use.
-- Provide the genuine KML logo file, preferably SVG or a high-resolution transparent PNG. Confirm the artwork to use on quotes, invoices, receipts and inspection reports. The existing quote mark is already consistent between the quote page and print.
+- Review and approve the branding release using the supplied KML image. A physical Android or Apple device can confirm the installation icon after release. [Artwork and cache checks](BRANDING.md)
 - If you want hosted email delivery confirmed, nominate one KML-controlled test inbox and authorise a single synthetic email check. Email is the preferred customer channel. SMS is outside current priorities.
 
 ## 5. Approve production changes as they become ready
