@@ -110,3 +110,14 @@ CREATE TABLE IF NOT EXISTS kml_excess_reviews (
  proposal TEXT NOT NULL,
  return_recorded_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS kml_correction_requests (
+ document_kind TEXT NOT NULL CHECK(document_kind IN ('invoice','receipt')),
+ invoice_number INTEGER NOT NULL REFERENCES invoices(number),
+ reason TEXT NOT NULL,
+ snapshot TEXT NOT NULL,
+ requested_by_subject TEXT NOT NULL,
+ requested_by_email TEXT NOT NULL,
+ requested_at TEXT NOT NULL,
+ PRIMARY KEY (document_kind, invoice_number)
+);
