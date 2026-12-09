@@ -20,10 +20,16 @@ This list groups the steps that need the KML owner or an authorised account hold
 ## 4. Confirm billing procedure and branding
 
 - Set the staff assignments and approve activation of the deployed excess-hour review. Confirm who can authorise billing explicitly and how to bill if the original invoice has already been issued or paid. Operator approval records the review decision only. Billing requires its own explicit approval. [Billing review and corrections](BILLING_REVIEW.md)
-- Confirm who can approve and execute financial corrections. Choose the cancellation and reissue procedure for an unpaid invoice, and the credit, refund or replacement procedure for a paid invoice or receipt. Confirm how to show adjustments in the ledger and which documents to email. The correction request candidate is an internal review step for assigned Owner and Finance accounts. Release and activation each require approval. [Billing review and corrections](BILLING_REVIEW.md)
+- PR #53 deployed the internal correction request workflow with activation off. Approve activation separately. Void, credit, refund and replacement decisions stay with the owner until financial permissions are agreed. Confirm how to handle unpaid versus paid documents, how to record adjustments in the ledger and which documents to email. The original documents, payment history and invoice numbers are retained. [Billing review and corrections](BILLING_REVIEW.md)
 - The genuine KML artwork is live. Confirm the home-screen icon on a physical Android or Apple device when convenient. [Android refresh steps and artwork checks](BRANDING.md)
 - If you want hosted email delivery confirmed, nominate one KML-controlled test inbox and authorise a single synthetic email check. Email is the preferred customer channel. SMS is outside current priorities.
 
 ## 5. Approve production changes as they become ready
 
-- Review the tested release against these decisions. Merge and deploy approvals are separate from turning staff enforcement, backups, photos or signing on. Any later cleanup needs an approved candidate list and a verified recovery plan.
+- Review the dashboard header pull request before release. Merge and deploy approvals are separate from turning staff enforcement, shared settings, backups, photos, signing, excess-hour review or correction requests on. Any later cleanup needs an approved candidate list and a verified recovery plan.
+
+## Development that can continue before you return
+
+- Rehearse staff onboarding, role changes and access removal with dummy accounts. The production account list and trusted-device duration can be confirmed later.
+- Extend isolated browser checks for hire and invoice forms at phone and tablet widths, including draft recovery and printed documents.
+- Repeat backup and restore drills against local D1 and dummy photo buckets, and validate the rollout commands against test fixtures. The latest local D1 drill recovered all 13 application tables, including the correction request, and issued the next expected invoice number.
