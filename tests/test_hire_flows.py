@@ -776,9 +776,18 @@ class HireFlows(unittest.TestCase):
         self.fill(page, customer="Synthetic long business name " + ("X" * 90))
         page.get_by_role("button", name="Save job").click()
         self.go(page, "dashboard")
-        for width in (360, 390, 768, 1280):
+        for width in (320, 360, 390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 844})
             dimensions = page.evaluate(
                 "() => ({viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth})"
             )
             self.assertLessEqual(dimensions["content"], dimensions["viewport"], dimensions)
+            logo = page.locator(".top .logo").bounding_box()
+            badge = page.locator(".top .pill")
+            expect(badge).to_be_visible()
+            expect(badge).to_have_css("font-size", "10px")
+            self.assertGreaterEqual(logo["width"], 84)
+            self.assertLessEqual(logo["width"], 132)
+            heading = page.locator(".top h1").bounding_box()
+            self.assertLessEqual(logo["x"] + logo["width"], heading["x"])
+            self.assertLessEqual(heading["x"] + heading["width"], badge.bounding_box()["x"])

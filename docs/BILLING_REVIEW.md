@@ -12,9 +12,9 @@ Billing requires explicit approval for the charge. The future billing action mus
 
 ## Corrections and voids
 
-The candidate adds a correction request button to each saved invoice and receipt. Assigned Owner and Finance users can review the original amount, date, email and payment evidence and record a reason. The request saves the verified account, timestamp and evidence for later review. A second device can retrieve the pending request. The original document, invoice numbering, payment and email history remain intact. The `KML_CORRECTION_REQUESTS_ENABLED` gate defaults off.
+PR #53 deployed the correction request workflow with activation off. Once enabled, assigned Owner and Finance users can review the original amount, date, email and payment evidence for an invoice or receipt and record a reason. The request saves the verified account, timestamp and evidence for later review. A second device can retrieve the pending request. The workflow preserves the original document, invoice numbering, payment and email history. [Production deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48251590170)
 
-The procedure for actually voiding or adjusting a document still needs the following business decisions.
+Voids, credits, refunds and replacements require owner approval until the financial permissions are agreed. The procedures below still need owner confirmation.
 
 1. Open the issued invoice or receipt and check its saved number, delivery and payment status. Record the reason for correction and the approved action. Preserve the original record, issue time, payment history, delivery state and amounts.
 2. For an issued unpaid invoice, use the agreed cancellation and replacement process, linking both document numbers. For paid invoices and receipts, require a documented refund, credit or replacement decision appropriate to the actual transaction. Preserve existing cash and bank payment history. Send replacement documents only after a deliberate email action.
