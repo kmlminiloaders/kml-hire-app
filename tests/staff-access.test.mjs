@@ -48,3 +48,21 @@ test("an invalid allowlist fails closed only if staff enforcement is enabled",as
  t.after(disabled.close);
  assert.equal((await disabled.request(privateOrigin+"/api/ledger",{session:"other"})).status,200);
 });
+
+test("staff permission changes apply to the next request from an existing session",async t=>{
+ const app=await openWorker({staffEnv:enabled,signedPilot:false});
+ t.after(app.close);
+ const open=(path,session)=>app.request(privateOrigin+path,{session});
+ const routes=["/","/api/ledger","/api/customers","/api/invoices","/api/photos","/api/hire-drafts/dummy-hire"];
+ assert.equal((await open("/api/invoices")).status,200);
+ app.setStaffRoles({"owner@example.invalid":"owner","operator@example.invalid":"booking"});
+ assert.equal((await open("/api/customers")).status,200);
+ assert.equal((await open("/api/invoices")).status,403);
+ app.setStaffRoles({"owner@example.invalid":"owner","operator@example.invalid":"finance"});
+ assert.equal((await open("/api/invoices")).status,200);
+ assert.equal((await open("/api/customers")).status,403);
+ app.setStaffRoles({"owner@example.invalid":"owner"});
+ for(const path of routes)assert.equal((await open(path)).status,403,path);
+ for(const path of routes.slice(0,-1))assert.equal((await open(path,"owner")).status,200,path);
+ assert.deepEqual(app.outbox,[]);
+});

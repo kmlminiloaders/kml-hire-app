@@ -52,3 +52,20 @@ Branding tests verify the versioned artwork, icon dimensions and manifest parity
 Excess-hour review tests cover disabled access, scoped identities, saved proposal and waiver validation, two competing decisions, matching retries, retrieval on another device and preservation of invoices, ledger values, returned records and the simulated email outbox. The encrypted recovery fixture includes a saved review.
 
 Billing correction tests cover the disabled default, access for assigned finance and owners, missing and archived documents, stale details, competing requests and idempotent retries. Playwright saves invoice and receipt correction requests at 320 pixels and reopens them in a second browser context. The tests verify that requests leave issued documents, payments, invoice numbering and the outbox intact. The encrypted recovery fixture compares request records alongside the existing financial records.
+
+## Activation readiness rehearsal
+
+The December 2026 test pass used synthetic identities, in-memory records, local Cloudflare emulators and a mock email outbox.
+
+| Area | Verified with dummy data |
+| --- | --- |
+| Phone and tablet | Chromium checked ten management screens at 320, 360, 390, 768, 820 and 1280 pixels. Touch tests cover draft controls and the excess-hour rate field. |
+| Draft recovery | On a phone, an offline collection edit survived closing the tab. Reopening after reconnect restored the last edit, preserved the tablet's conflicting copy and synced the selected version. A dry hire return kept its meter, notes and checks across an expired session. Unsigned signatures and acceptance must be captured again after reopening. |
+| Staff access | An existing session followed its current Booking or Finance assignment on the next request. Removing the assignment blocked access to the app and private routes for that same session. Expired and signed-out sessions were rejected. Production Access session revocation and trusted-device duration still require hosted validation. |
+| Encrypted D1 recovery | Real `age` encryption and a simulated storage provider detected missing data, a wrong key and a corrupted download. A separate local Wrangler D1 round trip reproduced all 13 application tables and preserved invoice numbering even with a gap above the highest issued number. |
+| Customer and hire photos | Four dummy before, after, licence and vehicle JPEGs were copied to separate local R2 restore bindings. Restored bytes and metadata matched. Reading through the app preserved category permissions, session expiry, private caching and the public route boundary. Hosted bucket configuration and physical camera checks remain pending. |
+| Wet and dry hire | Wet hire ran through quote, acceptance, job conversion, invoice, cash payment and receipt at the agreed total. Dry hire ran through collection, interrupted return, saved reports and mock delivery. Tests compared PDF content, saved details and email recipient, totals and dates while checking that internal wet hire costs stay private. |
+
+Retrying an issued invoice, including after an email failure, could advance the numbering sequence. The regression now proves that the next new invoice gets the next available number and the existing invoice keeps its payload, number and send history. Accepting a quote from two devices could email the owner and customer twice. Only the request that records acceptance now sends confirmation, and the plain-text customer message includes the accepted total. Accepted quotes can have an unset job date. The invoice form now prompts for the agreed date and uses that date in both the invoice and receipt PDFs.
+
+Production payment records, live Resend delivery, physical devices, real-customer signatures and hosted backup restore remain outside this isolated rehearsal. Keep the approval gates listed in the [owner checklist](OWNER_CHECKLIST.md).
