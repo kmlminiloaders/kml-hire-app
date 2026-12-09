@@ -459,10 +459,11 @@ if(!Array.isArray(x.attachmentSafety)||x.attachmentSafety.length>5||!dhAttachmen
     if(url.hostname!==ACCESS_HOST)return json({error:"Private app required"},403,env);
     const number=Number(invoiceDownload[1]);
     if(!Number.isSafeInteger(number))return json({error:"Invoice not found."},404,env);
-    const row=await env.DB.prepare(`SELECT payload FROM invoices WHERE number=? AND ${invoiceOutsideArchive("invoices.number")}`).bind(number).first();
+    const row=await env.DB.prepare(`SELECT job_id,payload FROM invoices WHERE number=? AND ${invoiceOutsideArchive("invoices.number")}`).bind(number).first();
     if(!row)return json({error:"Invoice not found."},404,env);
     const label="INV-"+String(number).padStart(4,"0");
-    const pdf=await invoicePDF(JSON.parse(row.payload),label);
+    const job=await billingJob(env.DB,row.job_id);
+    const pdf=await invoicePDF(JSON.parse(row.payload),label,null,job?.type);
     return Response.json({pdf,filename:label+".pdf"},{headers:{"Cache-Control":"no-store"}});
    }
    if(path==="/api/invoices"&&req.method==="GET"){
@@ -540,15 +541,24 @@ if(!Array.isArray(x.attachmentSafety)||x.attachmentSafety.length>5||!dhAttachmen
     if(customerId!==null&&!await customerExists(env.DB,customerId))return json({error:"Select a saved customer again."},409,env);
     const standard=b.hireType==="dry"?DRY_TERMS:WET_TERMS;const extra=String(b.terms||"");b.terms=extra.startsWith(standard)?extra:standard+(extra.trim()?"\n\nAdditional quote terms:\n"+extra:"");
     const id=crypto.randomUUID(),tok=token(),created=now();
-    const {results}=await env.DB.prepare("SELECT COUNT(*) AS n FROM quotes").all();const n=(results[0]?.n||0)+1;const qn="KML-"+String(n).padStart(4,"0");
     const subtotal=b.items.reduce((s,x)=>s+(Number(x.amount)||0),0);
-    const insert=env.DB.prepare("INSERT INTO quotes (id,quote_number,token,status,customer,email,phone,job_date,hire_type,description,location,hours,days,items_json,subtotal,total,notes,terms,created_at) VALUES (?,?,?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(id,qn,tok,String(b.customer).slice(0,160),b.email||null,b.phone||null,b.jobDate||null,b.hireType||"wet",b.description||"",b.location||"",Number(b.hours)||null,Number(b.days)||null,JSON.stringify(b.items),subtotal,subtotal,b.notes||"",b.terms||"",created);
+    // Allocate the number within the INSERT and keep previously issued numbers intact.
+    const insert=env.DB.prepare(`
+     INSERT INTO quotes (id,quote_number,token,status,customer,email,phone,job_date,hire_type,description,location,hours,days,items_json,subtotal,total,notes,terms,created_at)
+     VALUES (?,(
+      SELECT 'KML-' || printf('%04d',MAX(COUNT(*),COALESCE(MAX(CASE
+       WHEN quote_number GLOB 'KML-[0-9]*' AND substr(quote_number,5) NOT GLOB '*[^0-9]*'
+       THEN CAST(substr(quote_number,5) AS INTEGER) END),0))+1)
+      FROM quotes
+     ),?,'draft',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING quote_number
+    `).bind(id,tok,String(b.customer).slice(0,160),b.email||null,b.phone||null,b.jobDate||null,b.hireType,b.description||"",b.location||"",Number(b.hours)||null,Number(b.days)||null,JSON.stringify(b.items),subtotal,subtotal,b.notes||"",b.terms||"",created);
+    let saved;
     if(customerId||address.trim()){
      const details=env.DB.prepare("INSERT INTO quote_customer_details (quote_id,customer_id,address) VALUES(?,?,?)").bind(id,customerId,address.trim());
-     await env.DB.batch([insert,details]);
-    }else await insert.run();
-    return json({id,quoteNumber:qn,status:"draft",total:subtotal},201,env);
+     const [quote]=await env.DB.batch([insert,details]);
+     saved=quote.results[0];
+    }else saved=await insert.first();
+    return json({id,quoteNumber:saved.quote_number,status:"draft",total:subtotal},201,env);
    }
    const shareMatch=path.match(/^\/api\/quotes\/([^/]+)\/share$/);
    if(shareMatch&&req.method==="POST"){

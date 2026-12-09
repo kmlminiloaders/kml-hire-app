@@ -4,7 +4,7 @@ This list groups the steps that need the KML owner or an authorised account hold
 
 ## 1. Restore access needed for the backup setup
 
-- Open the existing GitHub environment **kml-production-backups**. Its deployment branch restriction is in place. The Cloudflare **Workers R2 Storage Edit** token you already created is for managing the private bucket. Enter it only in the approved secure provisioning environment if developer access requires it. Keep the existing Worker deployment credentials separate. [Backup environment settings](https://github.com/kmlminiloaders/kml-hire-app/settings/environments) · [Cloudflare dashboard](https://dash.cloudflare.com/)
+- Open the existing GitHub environment **kml-production-backups**. The audit confirmed that it permits only `main`. The GitHub integration cannot read its secret or variable metadata. The Cloudflare **Workers R2 Storage Edit** token you already created is for managing the private bucket. Enter it only in the approved secure provisioning environment if developer access requires it. Keep the existing Worker deployment credentials separate. [Backup environment settings](https://github.com/kmlminiloaders/kml-hire-app/settings/environments) · [Cloudflare dashboard](https://dash.cloudflare.com/)
 - Confirm who will hold the offline recovery key. The backup workflow takes only the public `age` recipient. When the separate credentials are ready, the GitHub environment secrets are `CLOUDFLARE_ACCOUNT_ID`, `KML_BACKUP_D1_API_TOKEN`, `KML_BACKUP_R2_ACCESS_KEY_ID` and `KML_BACKUP_R2_SECRET_ACCESS_KEY`. Environment variables are `KML_BACKUP_BUCKET` and `KML_BACKUP_AGE_RECIPIENT`. Keep automated backups inactive until the bucket, permissions and recovery checks are complete. Then approve a first production snapshot and an isolated restore check. [Exact setup and restore steps](BACKUPS.md)
 
 ## 2. Confirm individual access and the shared settings source
@@ -26,10 +26,10 @@ This list groups the steps that need the KML owner or an authorised account hold
 
 ## 5. Approve production changes as they become ready
 
-- PR #54 deployed the dashboard header update. Review the tested invoice-retry and quote-email fixes for release. Merge and deploy approvals are separate from turning staff enforcement, shared settings, backups, photos, signing, excess-hour review or correction requests on. Any later cleanup needs an approved candidate list and a verified recovery plan. [Reliability verification](TESTING.md#activation-readiness-rehearsal)
+- PR #55 deployed the invoice retry and quote email fixes. Review the final readiness candidate covering concurrent quote saves, legacy wet-hire PDFs and a separate manual backup gate. Merge and deploy approvals are separate from enabling staff enforcement, shared settings, backups, photos, signing, excess-hour review or correction requests. A first production backup and automatic scheduling each require approval. Any later cleanup needs an approved candidate list and a verified recovery plan. [Reliability verification](TESTING.md#activation-readiness-rehearsal)
 
 ## Isolation checks completed before activation
 
-- Tested Booking and Finance role changes and access removal using the same synthetic session. Production Cloudflare assignments and session duration still need confirmation.
+- Tested Booking and Finance role changes and access removal using the same synthetic session, and a change of sign-in on one browser profile. Production Cloudflare assignments and session duration still need confirmation.
 - Tested management screens across phone and tablet widths, a collection draft after app closure and reconnection, and a return draft after session expiry. Physical devices and any unfinished signature remain separate verification items.
 - Recovered all 13 application tables and verified the next invoice number, then recovered separate synthetic condition and identification photos. The hosted credential, bucket and recovery checks still apply before activation.
