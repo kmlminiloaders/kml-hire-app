@@ -19,8 +19,8 @@ This list groups the steps that need the KML owner or an authorised account hold
 
 ## 4. Confirm billing procedure and branding
 
-- Confirm which assigned staff can approve or waive proposed excess hours and who may bill them. The review candidate records the decision against the original meter readings and rate. Approve activation separately and decide the billing treatment when the original invoice has already been issued or paid. [Billing review and corrections](BILLING_REVIEW.md)
-- Confirm who may issue corrections, when invoice reissue versus credit is appropriate, and how to record any refund or receipt correction. Existing issued numbers and original records must remain available. Review the handling and labels with the bookkeeper if needed before production use.
+- Set the staff assignments and approve activation of the deployed excess-hour review. Confirm who can authorise billing explicitly and how to bill if the original invoice has already been issued or paid. Operator approval records the review decision only. Billing requires its own explicit approval. [Billing review and corrections](BILLING_REVIEW.md)
+- Confirm who can approve and execute financial corrections. Choose the cancellation and reissue procedure for an unpaid invoice, and the credit, refund or replacement procedure for a paid invoice or receipt. Confirm how to show adjustments in the ledger and which documents to email. The correction request candidate is an internal review step for assigned Owner and Finance accounts. Release and activation each require approval. [Billing review and corrections](BILLING_REVIEW.md)
 - The genuine KML artwork is live. Confirm the home-screen icon on a physical Android or Apple device when convenient. [Android refresh steps and artwork checks](BRANDING.md)
 - If you want hosted email delivery confirmed, nominate one KML-controlled test inbox and authorise a single synthetic email check. Email is the preferred customer channel. SMS is outside current priorities.
 

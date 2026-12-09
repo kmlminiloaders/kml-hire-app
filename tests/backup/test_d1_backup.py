@@ -95,6 +95,7 @@ INSERT INTO customers(id,name,email,updated_at) VALUES('00000000-0000-4000-8000-
 INSERT INTO quote_customer_details VALUES('synthetic-quote','00000000-0000-4000-8000-000000000001','Synthetic customer address');
 INSERT INTO kml_business_settings VALUES(1,'{{"travelRate":1.5}}',1,'{stamp}');
 INSERT INTO kml_excess_reviews VALUES('synthetic-job','approved','','synthetic-operator','operator@example.invalid','{stamp}','{{"amountCents":10000}}','{stamp}');
+INSERT INTO kml_correction_requests VALUES('receipt',8,'Synthetic review','{{"number":"RCT-0008"}}','synthetic-finance','finance@example.invalid','{stamp}');
 """)
             self.expected = self.read_tables(database)
             self.source.write_text("\n".join(database.iterdump()), encoding="utf-8")
@@ -103,8 +104,12 @@ INSERT INTO kml_excess_reviews VALUES('synthetic-job','approved','','synthetic-o
 
     @staticmethod
     def read_tables(db):
-        tables = "quotes kml_ledger invoices handover_drafts signed_handovers hire_returns receipts kml_cleanup_archives customers quote_customer_details sqlite_sequence".split()
-        return {table: db.execute(f"SELECT * FROM {table}").fetchall() for table in tables}
+        tables = db.execute("""
+            SELECT name FROM sqlite_schema
+            WHERE type = 'table' AND (name NOT LIKE 'sqlite_%' OR name = 'sqlite_sequence')
+        """)
+        return {table: db.execute('SELECT * FROM "' + table.replace('"', '""') + '"').fetchall()
+                for (table,) in tables}
 
     def invoke(self, *args, **overrides):
         return subprocess.run([sys.executable, SCRIPT, *args], cwd=ROOT, capture_output=True, text=True,

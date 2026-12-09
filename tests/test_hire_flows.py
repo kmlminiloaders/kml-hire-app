@@ -35,6 +35,8 @@ class HireFlows(unittest.TestCase):
             command.append("--shared-settings")
         if self._testMethodName == "test_dry_hire_collection_and_return_after_forced_session_expiry":
             command.append("--excess-review")
+        if self._testMethodName == "test_invoice_retry_and_cash_receipt_have_real_pdf_attachments":
+            command.append("--billing-corrections")
         self.worker = subprocess.Popen(
             command,
             cwd=ROOT, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -677,6 +679,23 @@ class HireFlows(unittest.TestCase):
             self.assertEqual(attachment["filename"], filename)
             self.assertEqual(self.command("pdf-pages", pdf=attachment["content"]), 1)
         self.assert_customer_downloads(page, [("Invoice PDF", "INV-0001.pdf"), ("Receipt PDF", "RCT-0001.pdf")])
+        self.go(page, "invoices")
+        panel = page.locator("#billingCorrectionPanel")
+        for kind, number in [("invoice", "INV-0001"), ("receipt", "RCT-0001")]:
+            invoice_row.get_by_role("button", name=f"Request {kind} correction").click()
+            expect(panel.get_by_role("heading")).to_have_text(f"Correction request for {number}")
+            expect(panel).to_contain_text("Payment recorded")
+            panel.get_by_label("Reason for correction").fill(f"Review synthetic {kind} details.")
+            panel.get_by_role("button", name="Save correction request").click()
+            expect(panel.get_by_role("status")).to_contain_text("Correction request pending")
+            expect(invoice_row.get_by_role("button", name=f"View {kind} correction request")).to_be_visible()
+            panel.get_by_role("button", name="Close correction request").click()
+        second, _ = self.open_staff_app(session="other")
+        self.go(second, "invoices")
+        for kind in ("invoice", "receipt"):
+            second.get_by_role("button", name=f"View {kind} correction request").click()
+            expect(second.locator("#billingCorrectionPanel")).to_contain_text(f"Review synthetic {kind} details.")
+        self.assertEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
         self.assertEqual(self.command("outbox"), emails)
 
     def test_cleanup_preview_projects_totals_without_removing_records(self):

@@ -24,6 +24,7 @@ JSON_FIELDS = {
     "hire_returns": ("payload",),
     "receipts": ("payload",),
     "kml_cleanup_archives": ("backup", "invoice_numbers"),
+    "kml_correction_requests": ("snapshot",),
 }
 
 
