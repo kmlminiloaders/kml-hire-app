@@ -73,3 +73,31 @@ test("explicit links carry booking history and quote details remain private", as
  assert.deepEqual((await (await staff(app,"/api/ledger")).json()).record,record);
  assert.equal((await (await staff(app,"/api/quotes/"+saved.id)).json()).customer_address,profile.address);
 });
+
+test("two staff devices can save quotes concurrently with distinct numbers",async t=>{
+ const fixtureQuote=(db,id,number)=>db.prepare(`INSERT INTO quotes(id,quote_number,token,status,customer,hire_type,items_json,subtotal,total,created_at)
+   VALUES(?,?,?,'draft','Synthetic fixture','wet','[]',200,200,'2026-12-08')`).run(id,number,"dummy-token-"+id);
+ const app=await openWorker({
+  seed:db=>fixtureQuote(db,"existing","KML-0050"),
+  // A second device commits while this device is waiting for its linked save.
+  beforeBatch:db=>fixtureQuote(db,"other-device","KML-0002"),
+ });
+ t.after(app.close);
+ const id=crypto.randomUUID();
+ assert.equal((await staff(app,"/api/customers/"+id,profile)).status,201);
+ const template={customer:profile.name,email:profile.email,hireType:"wet",items:[{description:"Site work",amount:300}]};
+ const linked=await staff(app,"/api/quotes",{...template,customerId:id,customerAddress:profile.address});
+ assert.equal(linked.status,201);
+ assert.equal((await linked.json()).quoteNumber,"KML-0051");
+ const standalone=await Promise.all(["valid","other"].map((session,index)=>
+  staff(app,"/api/quotes",{...template,customer:"Synthetic hire "+index},{session})));
+ assert.deepEqual(standalone.map(result=>result.status),[201,201]);
+ const numbers=await Promise.all(standalone.map(async result=>(await result.json()).quoteNumber));
+ assert.deepEqual(numbers.sort(),["KML-0052","KML-0053"]);
+ const {quotes}=await (await staff(app,"/api/quotes")).json();
+ assert.equal(quotes.find(q=>q.customer===profile.name).customer_id,id);
+ assert.equal(quotes.find(q=>q.id==="other-device").quote_number,"KML-0002");
+ assert.equal(quotes.find(q=>q.id==="existing").quote_number,"KML-0050");
+ assert.ok(quotes.every(q=>q.status==="draft"));
+ assert.deepEqual(app.outbox,[]);
+});

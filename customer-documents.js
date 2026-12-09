@@ -31,7 +31,8 @@ export function customerQuote(q) {
 
 export function invoiceDescription(i, hireType) {
  const savedType = i.description?.trim().match(/^(dry|wet) hire\b/i)?.[1].toLowerCase();
- if (savedType !== "wet" && (i.pickup && i.returnDue || (hireType ?? savedType) === "dry")) return i.description;
+ if (hireType !== "wet" && savedType !== "wet" &&
+     (i.pickup && i.returnDue || (hireType ?? savedType) === "dry")) return i.description;
  const description = customerWetText(i.description);
  if (description === "Wet hire - agreed scope of works") return wetHireDescription;
  return description || wetHireDescription;

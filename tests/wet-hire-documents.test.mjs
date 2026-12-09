@@ -61,7 +61,7 @@ test("a legacy wet quote exposes the agreed total and delivery only on customer 
 test("an older wet invoice can retry with a fixed description and its receipt omits internal details", async t => {
  const invoice = {
   jobId:"wet-job",customer:"Synthetic hirer",email,abn:"00000000000",date:"2026-12-05",due:"2026-12-12",jobDate:"2026-12-05",
-  description:"Wet hire - 7.5 hours at $812/hr, internal margin 37%",accountName:"Synthetic account",bsb:"000000",account:"00000000",total:1200,gst:false
+  description:"Dry hire - 7.5 hours at $812/hr, internal margin 37%",accountName:"Synthetic account",bsb:"000000",account:"00000000",total:1200,gst:false
  };
  const app = await openWorker({seed(db) {
   db.prepare("INSERT INTO kml_ledger VALUES(1,?,1,'')").run(JSON.stringify({jobs:[{id:invoice.jobId,type:"wet",total:1200,paid:true}]}));
@@ -74,9 +74,10 @@ test("an older wet invoice can retry with a fixed description and its receipt om
  assert.equal((await staff(app,"/api/receipts/8",{date:"2026-12-05",method:"Cash"})).status,200);
  assert.equal((await staff(app,"/api/receipts/8/send",{})).status,200);
  const {pdf} = await (await staff(app,"/api/receipts/8/pdf")).json();
+ const {pdf:download} = await (await staff(app,"/api/invoices/8/pdf")).json();
  const [invoiceEmail,receiptEmail] = app.outbox;
  for (const message of app.outbox) assert.doesNotMatch(message.text + message.html, privateCosting);
- for (const document of [pdf, invoiceEmail.attachments[0].content, receiptEmail.attachments[0].content]) {
+ for (const document of [pdf,download,invoiceEmail.attachments[0].content,receiptEmail.attachments[0].content]) {
   const description = await pdfText(document);
   assert.doesNotMatch(description,privateCosting);
   assert.match(description,/Wet hire - agreed scope of works \(fixed price\)/);

@@ -256,7 +256,7 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
 
     def test_booking_and_finance_staff_have_separate_workspaces(self):
-        booking, _ = self.open_staff_app()
+        booking, shared_device = self.open_staff_app()
         expect(booking.locator('button[data-view="invoices"]')).to_be_hidden()
         expect(booking.locator('button[data-view="expenses"]')).to_be_hidden()
         job = self.create_job(booking, dry=True, email=EMAIL)
@@ -282,6 +282,21 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(email["to"], [EMAIL])
         self.assertIn("Pickup:", email["text"])
         self.assertIn("Return due:", email["text"])
+
+        shared_device["session"] = "other"
+        self.assertEqual(booking.reload().status, 200)
+        self.wait_for_sync(booking)
+        expect(booking.locator('button[data-view="dryhire"]')).to_be_hidden()
+        expect(booking.locator('button[data-view="invoices"]')).to_be_visible()
+        settings_key = booking.evaluate("KEY")
+        self.assertIn("_finance_", settings_key)
+        self.assertEqual(booking.evaluate("db.handover"), None)
+        shared_device["session"] = "valid"
+        self.assertEqual(booking.reload().status, 200)
+        self.wait_for_sync(booking)
+        expect(booking.locator('button[data-view="invoices"]')).to_be_hidden()
+        self.choose_handover(booking, job)
+        expect(booking.locator("#dhOut")).to_have_value("2026-12-05T09:15")
 
     def test_quote_email_without_mobile_and_customer_acceptance(self):
         page, _ = self.open_staff_app()

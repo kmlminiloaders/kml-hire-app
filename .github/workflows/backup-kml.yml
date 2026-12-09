@@ -14,7 +14,10 @@ concurrency:
 
 jobs:
   backup:
-    if: github.ref == 'refs/heads/main' && vars.KML_BACKUPS_ENABLED == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (vars.KML_BACKUPS_ENABLED == 'true' ||
+       (github.event_name == 'workflow_dispatch' && vars.KML_BACKUPS_MANUAL_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: kml-production-backups

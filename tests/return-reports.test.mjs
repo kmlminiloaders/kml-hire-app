@@ -46,3 +46,28 @@ test("saved return PDFs stay private, use the saved facts, and email only to the
  assert.deepEqual((await (await request(path)).json()).record,returned);
  assert.deepEqual((await (await request("/api/ledger")).json()).record,ledger);
 });
+
+test("invalid return dates, decreasing meters and excessive bond deductions leave the collection unchanged", async t=>{
+ const collection={customer:"Synthetic hire",status:"out",allowance:6,held:500,hireDays:1,
+  start:"250",out:"2026-12-04T09:00",due:"2026-12-05T09:00",excessRate:50};
+ const app=await openWorker({signedPilot:false,seed(db){
+  const ledger={jobs:[{id:"test-job",type:"dry",customer:collection.customer,paid:true,total:300}]};
+  db.prepare("INSERT INTO kml_ledger VALUES (1,?,2,'')").run(JSON.stringify(ledger));
+  db.prepare("INSERT INTO signed_handovers VALUES ('test-job',?,'2026-12-04')").run(JSON.stringify(collection));
+ }});
+ t.after(app.close);
+ const submit=fields=>app.request(privateOrigin+path,{method:"POST",headers:{Origin:privateOrigin},
+  body:JSON.stringify({draftRevision:0,record:{back:"2026-12-05T09:00",end:"258",refund:450,retained:50,
+   checksBack:[0,1,2,3,4,5],...fields}})});
+ for(const invalid of [{back:"2026-12-03T09:00"},{end:"249"},{refund:-1},{retained:51},{checksBack:[0,1,2,3,4]}]){
+  assert.equal((await submit(invalid)).status,400);
+ }
+ assert.deepEqual(await (await app.request(privateOrigin+path)).json(),{record:null});
+ const handover=await (await app.request(privateOrigin+"/api/signed-handovers/test-job")).json();
+ assert.deepEqual(handover.record,collection);
+ const confirmed=await submit({});
+ assert.equal(confirmed.status,200);
+ const {record}=await confirmed.json();
+ assert.deepEqual([record.refund,record.retained,record.excess,record.excessCharge],[450,50,2,100]);
+ assert.deepEqual(app.outbox,[]);
+});
