@@ -76,7 +76,7 @@ class HireFlows(unittest.TestCase):
     def new_page(self, *, width=390, session="valid"):
         context = self.browser.new_context(
             viewport={"width": width, "height": 844},
-            is_mobile=width < 700, has_touch=width < 700,
+            is_mobile=width < 1024, has_touch=width < 1024,
             timezone_id="Australia/Perth", service_workers="block",
         )
         self.addCleanup(context.close)
@@ -329,6 +329,48 @@ class HireFlows(unittest.TestCase):
         self.assertEqual([(job["customer"], job["total"]) for job in jobs], [(CUSTOMER, 450)])
         self.assertEqual([mail["to"] for mail in self.command("outbox")],
                          [[EMAIL], ["owner@example.invalid"], [EMAIL]])
+        self.assertIn("$450.00", self.command("outbox")[-1]["text"])
+
+        tablet, _ = self.open_staff_app(width=820)
+        self.go(tablet, "settings")
+        self.fill(tablet, invABN="00000000000", invAccountName="Synthetic account", invBSB="000000",
+                  invAccount="00000000")
+        tablet.get_by_role("button", name="Save invoice details").click()
+        self.go(tablet, "jobs")
+        tablet.get_by_role("button", name="Invoice", exact=True).click()
+        expect(tablet.locator("#invTotal")).to_have_value("450")
+        expect(tablet.locator("#invEmail")).to_have_value(EMAIL)
+        expect(tablet.locator("#invJobDate")).to_have_value("")
+        expect(tablet.locator("#invJobDateHint")).to_be_visible()
+        self.fill(tablet, invJobDate="2026-12-08")
+        tablet.locator("#invSend").click()
+        row = tablet.locator("#invoiceTable tr").filter(has_text="INV-0001")
+        expect(row).to_contain_text("Sent")
+        self.go(tablet, "jobs")
+        tablet.get_by_role("button", name="Mark paid").click()
+        expect(tablet.get_by_role("button", name="Paid", exact=True)).to_be_visible()
+        self.wait_for_sync(tablet)
+        self.go(tablet, "invoices")
+        row.get_by_role("button", name="Send receipt").click()
+        expect(row.get_by_role("button", name="Resend receipt")).to_be_visible()
+        receipt = self.json_api("/api/receipts")["receipts"][0]["payload"]
+        self.assertEqual(receipt["method"], "Cash")
+        year, month, day = receipt["date"].split("-")
+        for mail, number in zip(self.command("outbox")[3:], ("INV-0001", "RCT-0001"), strict=True):
+            self.assertEqual(mail["to"], [EMAIL])
+            self.assertIn("$450.00", mail["text"])
+            [attachment] = mail["attachments"]
+            self.assertEqual(attachment["filename"], number + ".pdf")
+            document = self.command("pdf-text", pdf=attachment["content"])
+            for detail in (number, CUSTOMER, EMAIL, "$450.00", "Job date: 08/12/2026", "Wet hire - agreed scope of works (fixed price)"):
+                self.assertIn(detail, document)
+            self.assertNotRegex(document, r"\$130\.00|\b3 hours\b|internal margin")
+            if number.startswith("RCT"):
+                self.assertIn("Payment method: Cash", document)
+                self.assertIn("Outstanding balance: $0.00", document)
+                self.assertIn("Invoice reference: INV-0001", document)
+                self.assertIn(f"Paid: {day}/{month}/{year}", document)
+        self.assertEqual(tablet.evaluate("document.documentElement.scrollWidth"), 820)
 
     def test_business_settings_sync_after_explicit_publication(self):
         owner, _ = self.open_staff_app(session="owner")
@@ -506,14 +548,20 @@ class HireFlows(unittest.TestCase):
 
         access["offline"] = True
         phone.context.set_offline(True)
-        self.fill(phone, dhStart="123")
+        self.fill(phone, dhStart="122")
         expect(phone.locator("#dhCloudStatus")).to_contain_text("Draft sync paused")
+        self.fill(phone, dhStart="123")
+        context = phone.context
+        phone.close()
         self.fill(tablet, dhStart="125")
         expect(tablet.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
 
         access["offline"] = False
-        phone.context.set_offline(False)
-        phone.reload()
+        context.set_offline(False)
+        phone = context.new_page()
+        phone.on("dialog", self.accept_dialog)
+        phone.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.assertEqual(phone.goto(APP + "/").status, 200)
         self.wait_for_sync(phone)
         self.choose_handover(phone, job_id)
         expect(phone.locator("#dhCloudStatus")).to_contain_text("Another device saved")
@@ -769,19 +817,15 @@ class HireFlows(unittest.TestCase):
         self.assertEqual(self.json_api("/api/invoices"), invoices)
         self.assertEqual(self.command("outbox"), emails)
 
-    def test_dashboard_fits_a_phone_with_a_long_customer_name(self):
+    def test_management_screens_fit_phone_and_tablet_with_long_customer_name(self):
         page, _ = self.open_staff_app(width=360)
         expect(page.locator(".top .brand img")).to_have_js_property("naturalWidth", 1024)
         self.go(page, "newjob")
         self.fill(page, customer="Synthetic long business name " + ("X" * 90))
         page.get_by_role("button", name="Save job").click()
         self.go(page, "dashboard")
-        for width in (320, 360, 390, 768, 1280):
+        for width in (320, 360, 390, 768, 820, 1280):
             page.set_viewport_size({"width": width, "height": 844})
-            dimensions = page.evaluate(
-                "() => ({viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth})"
-            )
-            self.assertLessEqual(dimensions["content"], dimensions["viewport"], dimensions)
             logo = page.locator(".top .logo").bounding_box()
             badge = page.locator(".top .pill")
             expect(badge).to_be_visible()
@@ -791,3 +835,9 @@ class HireFlows(unittest.TestCase):
             heading = page.locator(".top h1").bounding_box()
             self.assertLessEqual(logo["x"] + logo["width"], heading["x"])
             self.assertLessEqual(heading["x"] + heading["width"], badge.bounding_box()["x"])
+            for view in ("dashboard", "newjob", "quotes", "jobs", "customers", "dryhire", "invoices", "expenses", "tax", "settings"):
+                self.go(page, view)
+                dimensions = page.evaluate(
+                    "() => ({viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth})"
+                )
+                self.assertLessEqual(dimensions["content"], dimensions["viewport"], (width, view, dimensions))

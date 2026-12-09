@@ -104,6 +104,7 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
  return {
   request,outbox,unexpected,
   setEmailStatus:status => {emailStatus=status;},
+  setStaffRoles:roles => {env.KML_STAFF_ROLES=JSON.stringify(roles);},
   close(){
    globalThis.fetch=originalFetch;
    db.close();

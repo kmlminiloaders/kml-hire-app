@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { PDFDocument } from "pdf-lib";
 import { openWorker, privateOrigin } from "./worker.mjs";
+import { pdfText } from "./pdf.mjs";
 import { syntheticPhotoEnv } from "./photos.mjs";
 
 const scoped=process.argv.includes("--scoped-staff");
@@ -39,6 +40,8 @@ try{
    }else if(command.operation==="pdf-pages"){
     const pdf = await PDFDocument.load(Buffer.from(command.pdf,"base64"));
     result = pdf.getPageCount();
+   }else if(command.operation==="pdf-text"){
+    result = await pdfText(command.pdf);
    }else if(command.operation==="unexpected"){
     result = worker.unexpected;
    }else{

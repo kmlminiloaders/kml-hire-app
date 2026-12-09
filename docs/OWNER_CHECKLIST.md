@@ -26,10 +26,10 @@ This list groups the steps that need the KML owner or an authorised account hold
 
 ## 5. Approve production changes as they become ready
 
-- Review the dashboard header pull request before release. Merge and deploy approvals are separate from turning staff enforcement, shared settings, backups, photos, signing, excess-hour review or correction requests on. Any later cleanup needs an approved candidate list and a verified recovery plan.
+- PR #54 deployed the dashboard header update. Review the tested invoice-retry and quote-email fixes for release. Merge and deploy approvals are separate from turning staff enforcement, shared settings, backups, photos, signing, excess-hour review or correction requests on. Any later cleanup needs an approved candidate list and a verified recovery plan. [Reliability verification](TESTING.md#activation-readiness-rehearsal)
 
-## Development that can continue before you return
+## Isolation checks completed before activation
 
-- Rehearse staff onboarding, role changes and access removal with dummy accounts. The production account list and trusted-device duration can be confirmed later.
-- Extend isolated browser checks for hire and invoice forms at phone and tablet widths, including draft recovery and printed documents.
-- Repeat backup and restore drills against local D1 and dummy photo buckets, and validate the rollout commands against test fixtures. The latest local D1 drill recovered all 13 application tables, including the correction request, and issued the next expected invoice number.
+- Tested Booking and Finance role changes and access removal using the same synthetic session. Production Cloudflare assignments and session duration still need confirmation.
+- Tested management screens across phone and tablet widths, a collection draft after app closure and reconnection, and a return draft after session expiry. Physical devices and any unfinished signature remain separate verification items.
+- Recovered all 13 application tables and verified the next invoice number, then recovered separate synthetic condition and identification photos. The hosted credential, bucket and recovery checks still apply before activation.
