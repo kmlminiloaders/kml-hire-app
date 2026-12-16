@@ -31,3 +31,9 @@ PR #56 is live. Work through this order, starting with backups. Each production 
 - Review any later cleanup using a verified recovery plan and an exact approved candidate list. Approve future code releases and each production activation separately. [Development instructions](../AGENTS.md)
 
 The isolated rehearsal already covered role changes and revocation, phone and tablet layouts, draft recovery, wet and dry workflows, 13-table D1 recovery, invoice numbering and all four photo categories. [Verification record](TESTING.md#activation-readiness-rehearsal)
+
+## Dry Hire bond review
+
+- Set the default required refundable bond in Settings. The starting value is $500, matching the previous handover default.
+- For an individual Dry Hire job or quote, enter the agreed amount in the bond field. Enter zero if no bond is required. The bond appears separately on Dry Hire quotes and does not change the hire total.
+- Review quote acceptance and handover using synthetic data. Confirm that changing the setting affects future entries and that the existing handover fields still track collection and refunds.
