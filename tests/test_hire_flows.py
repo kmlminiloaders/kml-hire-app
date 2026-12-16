@@ -690,6 +690,63 @@ class HireFlows(unittest.TestCase):
         ])
         self.assertEqual(len(self.command("outbox")), 2)
 
+    def test_phone_deposit(self):
+        self.check_deposit(390, "100.25", 19975)
+
+    def test_tablet_deposit(self):
+        self.check_deposit(820, "300", 0)
+
+    def test_desktop_deposit(self):
+        self.check_deposit(1440, "100", 20000)
+
+    def check_deposit(self, width, amount, due):
+        page, _ = self.open_staff_app(width=width)
+        self.go(page, "newjob")
+        deposit = page.get_by_label("Deposit received towards hire")
+        expect(deposit).to_be_hidden()
+        page.locator("#hireType").select_option("dry")
+        expect(deposit).to_be_visible()
+        deposit.scroll_into_view_if_needed()
+        box = deposit.bounding_box()
+        self.assertTrue(0 <= box["x"] and box["x"] + box["width"] <= width)
+        self.fill(page, customer=CUSTOMER, jobDeposit=amount, jobBond="500")
+        balance = f"${due/100:.2f}"
+        expect(page.locator("#hireDue")).to_contain_text(balance)
+        page.get_by_role("button", name="Save job").click()
+        expect(page.locator("#jobsTable")).to_contain_text("Due " + balance)
+        self.wait_for_sync(page)
+        page.reload()
+        self.wait_for_sync(page)
+        job = self.json_api("/api/ledger")["record"]["jobs"][0]
+        self.assertEqual((job["total"], job["depositCents"], job["paid"]), (300, 30000-due, due==0))
+        self.assertEqual(job["bondDueCents"], 50000)
+        self.choose_handover(page, job["id"])
+        expect(page.locator("#dhHeld")).to_have_value("0")
+        self.fill(page, dhOut="2026-12-05T09:15")
+        self.go(page, "settings")
+        self.fill(page, invABN="00000000000", invAccountName="Synthetic account", invBSB="000000",
+                  invAccount="00000000")
+        page.get_by_role("button", name="Save invoice details").click()
+        self.go(page, "jobs")
+        page.get_by_role("button", name="Invoice", exact=True).click()
+        expect(page.locator("#invBalance")).to_contain_text(balance)
+        self.fill(page, invEmail=EMAIL)
+        page.locator("#invSend").click()
+        row = page.locator("#invoiceTable tr").filter(has_text="INV-0001")
+        expect(row).to_contain_text("Due at issue " + balance)
+        if due:
+            self.go(page, "jobs")
+            page.get_by_role("button", name="Mark paid").click()
+            expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
+            self.wait_for_sync(page)
+            self.go(page, "invoices")
+        else:
+            row.get_by_role("button", name="Create receipt").click()
+        expect(row.get_by_role("button", name="Send receipt")).to_be_visible()
+        receipt = self.json_api("/api/receipts")["receipts"][0]["payload"]
+        self.assertEqual((receipt["depositCents"], receipt["balancePaidCents"]), (30000-due, due))
+        self.assertEqual(page.evaluate("[sums().income,sums().outstanding]"), [300,0])
+
     def test_invoice_retry_and_cash_receipt_have_real_pdf_attachments(self):
         page, _ = self.open_staff_app()
         job_id = self.create_job(page, dry=True, save_customer=True)

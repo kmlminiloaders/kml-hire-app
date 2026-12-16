@@ -71,6 +71,7 @@ export async function cleanupPreview(db, criteria) {
  const receipted = new Set(JSON.parse(snapshot.receipted));
  const jobsById = new Map(jobs.map(job=>[job.id,job]));
  const jobReview = new Map();
+ for(const job of jobs)if(job.depositCents)jobReview.set(job.id,"Recorded hire deposit requires payment review.");
  const invoiceReview = new Map();
  const hasCollection = id=>signed.has(id)||returned.has(id);
 

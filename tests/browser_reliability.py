@@ -104,6 +104,8 @@ app.close();
                 self.ledger = data["record"]
                 self.revision += 1
             route.fulfill(json={"record": self.ledger, "revision": self.revision})
+        elif url.startswith(HOST + "/api/deposit-check?job="):
+            route.fulfill(json={"issued": getattr(self, "invoice_issued", False)})
         elif url == HOST + "/api/hire-agreement":
             route.fulfill(json={"text": "Synthetic agreement", "version": "test"})
         elif url.startswith(HOST + "/api/hire-drafts/"):
@@ -126,6 +128,68 @@ app.close();
             route.fulfill(json={"quotes": []}, headers={"Access-Control-Allow-Origin": "*"})
         else:
             route.abort()
+
+    def test_quote_chime_once_per_new_acceptance(self):
+        self.open_app([])
+        page = self.page
+        page.evaluate("""() => {
+          window.tones=[];
+          window.AudioContext=class {
+            state='running';
+            currentTime=0;
+            async resume(){}
+            async close(){}
+            createOscillator(){return {frequency:{},connect:g=>g,start(t){tones.push(t)},stop(){}}}
+            createGain(){return {connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}}}
+          };
+          window.remote=[{id:'old',status:'accepted',customer:'Dummy',total:300,hire_type:'dry',days:1},
+                         {id:'new',status:'sent',customer:'Example',total:300,hire_type:'dry',days:1}];
+          const original=apiCall;
+          apiCall=(path,...args)=>path==='/api/quotes'?Promise.resolve({quotes:remote}):original(path,...args);
+        }""")
+        page.locator('[data-view=quotes]').click()
+        page.locator('#quoteSound').click()
+        page.evaluate('refreshQuotes(true)')
+        self.assertEqual(page.evaluate('tones.length'), 2)
+        page.evaluate("remote[1].status='accepted'")
+        page.evaluate('refreshQuotes(true)')
+        page.evaluate('refreshQuotes(true)')
+        self.assertEqual(page.evaluate('tones.length'), 4)
+        page.locator('#quoteSound').click()
+        page.evaluate("notifyAccepted('third','sent','accepted')")
+        self.assertEqual(page.evaluate('tones.length'), 4)
+        self.assertEqual(self.errors, [])
+
+    def test_dry_deposit_excludes_bond(self):
+        self.open_app([])
+        p=self.page
+        p.locator('[data-view=newjob]').click()
+        self.assertFalse(p.locator('#jobDeposit').is_visible())
+        p.locator('#hireType').select_option('dry')
+        p.locator('#customer').fill('Synthetic')
+        p.locator('#jobDeposit').fill('301')
+        self.assertFalse(p.locator('#jobDeposit').evaluate('e=>e.validity.valid'))
+        p.locator('#jobDeposit').fill('100.25')
+        p.locator('#jobBond').fill('500')
+        p.get_by_role('button',name='Save job').click()
+        self.assertEqual(p.evaluate('[sums().income,sums().outstanding,db.jobs[0].paid]'),[100.25,199.75,False])
+        p.evaluate("show('dryhire');document.getElementById('dhJob').value=db.jobs[0].id;openHire(true)")
+        self.assertEqual(p.locator('#dhBond').input_value(),'500')
+        self.assertEqual(p.locator('#dhHeld').input_value(),'0')
+        self.assertEqual(p.evaluate("db.jobs[0].paid=true;[sums().income,sums().outstanding]"),[300,0])
+        self.assertEqual(self.errors, [])
+
+    def test_deposit_on_accepted_dry_job_preserves_agreed_price(self):
+        self.open_app([dict(DRY_JOB, paid=False, total=915, quoteId="dry-quote")])
+        page = self.page
+        page.evaluate("editJob('dry-job')")
+        page.locator('#jobDeposit').fill('50')
+        page.get_by_role('button',name='Save job').click()
+        page.wait_for_function('db.jobs[0].depositCents===5000')
+        self.assertEqual(page.evaluate('[db.jobs[0].total,sums().income,sums().outstanding]'),[915,50,865])
+        page.evaluate("editJob('dry-job')")
+        self.assertTrue(page.locator('#jobDeposit').evaluate('e=>e.readOnly'))
+        self.assertEqual(self.errors, [])
 
     def open_return(self):
         self.page.locator("[data-view=dryhire]").click()

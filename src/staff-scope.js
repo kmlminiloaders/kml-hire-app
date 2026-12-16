@@ -1,4 +1,4 @@
-const financeJobFields = ["id","customer","email","date","type","days","total","paid"];
+const financeJobFields = ["id","customer","email","date","type","days","total","paid","depositCents","bondDueCents"];
 const bookingJobFields = [...financeJobFields,"customerId","customerAddress","phone","location","notes","hours",
  "travel","attachment","attachmentSelection","other","discount","created","quoteId"];
 const fields = (record,names) => Object.fromEntries(names.filter(name=>Object.hasOwn(record,name)).map(name=>[name,record[name]]));
@@ -43,7 +43,7 @@ export function mergeStaffLedger(role,request,current) {
  const jobs=[],changedBookingIds=[];
  for(const input of request.jobs){
   const saved=previous.get(input.id),job=fields(input,bookingJobFields);
-  if(input.paid!==(saved?.paid??false) || !saved&&input.quoteId&&input.id!==input.quoteId)return null;
+  if(input.depositCents!==saved?.depositCents || input.bondDueCents!==saved?.bondDueCents || input.paid!==(saved?.paid??false) || !saved&&input.quoteId&&input.id!==input.quoteId)return null;
   if(saved && !same(job,fields(saved,bookingJobFields))){
    if(saved.paid || (saved.quoteId && (input.quoteId!==saved.quoteId || input.total!==saved.total)))return null;
    changedBookingIds.push(saved.id);
