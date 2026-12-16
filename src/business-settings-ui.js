@@ -12,6 +12,7 @@ function applySharedSettings(result,reloadForm=true){
  for(const button of document.querySelectorAll('[data-save-settings]'))button.disabled=!result.canEdit;
  if(result.settings){
   Object.assign(db.settings,result.settings);
+  refreshBondDefaults();
   if(reloadForm)loadSettings();
   persist();
   sharedStatus('Business settings synced · revision '+result.revision+'.'+(reloadForm?'':' Newer fields on this screen are still unsaved.'));
