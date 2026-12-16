@@ -56,5 +56,6 @@ test("accepting the same wet quote from two devices sends one confirmation to ea
  const accepted=await Promise.all([accept(),accept()]);
  for(const result of accepted)assert.deepEqual(await result.json(),{ok:true,status:"accepted"});
  assert.deepEqual(app.outbox.map(mail=>mail.to),[["owner@example.invalid"],[email]]);
+ assert.equal(app.outbox[0].subject,"KML quote accepted: KML-001");
  for(const mail of app.outbox)assert.match(mail.text,/450/);
 });

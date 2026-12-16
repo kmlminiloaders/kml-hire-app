@@ -127,6 +127,37 @@ app.close();
         else:
             route.abort()
 
+    def test_quote_chime_once_per_new_acceptance(self):
+        self.open_app([])
+        page = self.page
+        page.evaluate("""() => {
+          window.tones=[];
+          window.AudioContext=class {
+            state='running';
+            currentTime=0;
+            async resume(){}
+            async close(){}
+            createOscillator(){return {frequency:{},connect:g=>g,start(t){tones.push(t)},stop(){}}}
+            createGain(){return {connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}}}
+          };
+          window.remote=[{id:'old',status:'accepted',customer:'Dummy',total:300,hire_type:'dry',days:1},
+                         {id:'new',status:'sent',customer:'Example',total:300,hire_type:'dry',days:1}];
+          const original=apiCall;
+          apiCall=(path,...args)=>path==='/api/quotes'?Promise.resolve({quotes:remote}):original(path,...args);
+        }""")
+        page.locator('[data-view=quotes]').click()
+        page.locator('#quoteSound').click()
+        page.evaluate('refreshQuotes(true)')
+        self.assertEqual(page.evaluate('tones.length'), 2)
+        page.evaluate("remote[1].status='accepted'")
+        page.evaluate('refreshQuotes(true)')
+        page.evaluate('refreshQuotes(true)')
+        self.assertEqual(page.evaluate('tones.length'), 4)
+        page.locator('#quoteSound').click()
+        page.evaluate("notifyAccepted('third','sent','accepted')")
+        self.assertEqual(page.evaluate('tones.length'), 4)
+        self.assertEqual(self.errors, [])
+
     def open_return(self):
         self.page.locator("[data-view=dryhire]").click()
         self.page.locator("#dhJob").select_option(DRY_JOB["id"])
