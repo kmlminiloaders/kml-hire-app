@@ -31,3 +31,58 @@ PR #56 is live. Work through this order, starting with backups. Each production 
 - Review any later cleanup using a verified recovery plan and an exact approved candidate list. Approve future code releases and each production activation separately. [Development instructions](../AGENTS.md)
 
 The isolated rehearsal already covered role changes and revocation, phone and tablet layouts, draft recovery, wet and dry workflows, 13-table D1 recovery, invoice numbering and all four photo categories. [Verification record](TESTING.md#activation-readiness-rehearsal)
+
+## Review branch • pending owner decision and release
+
+- [ ] Review the [metadata-only credential check](review/credential-check.yml) and
+  [protection and rotation procedure](review/SECURITY.md). This template is outside
+  the workflows directory and cannot run from this location. No production check was run.
+- [ ] At home only, generate and protect the recovery key on the custodian's device.
+  With age 1.4 use `age-keygen -pq=false -o recovery.agekey` in a new private folder
+  on an encrypted, non-synced drive. Back up the file on a separate encrypted device.
+  Run `age-keygen -y recovery.agekey` to obtain the public recipient. Rehearse encryption
+  of synthetic data and decryption with the recovery copy before configuring the recipient.
+  Keep the export and schedule gates closed through this rehearsal.
+- [ ] Review the Dry Hire form on the private staff app. The proposed payment entry is a
+  single amount already received before invoicing. Example: $300 less $100 leaves $200 due.
+  A separate $500 refundable bond requirement changes neither hire revenue nor total due.
+  Record actual security received, refunded and retained at handover. Existing drafts take
+  priority. Confirm this interpretation, who may collect payments, and whether dated
+  part-payment receipts or multiple instalments are needed before release. The current
+  proposal preserves the single final receipt and existing job-based reporting periods.
+  A deposit locks the original payment and price. Corrections require separate review.
+  It cannot be added retroactively to an issued invoice. Reconcile existing bookings
+  privately. Do not re-enter or duplicate an earlier payment.
+- [ ] Try **Quotes → Enable quote sound**. It plays a test tone on the current tab until reload.
+  Existing accepted quotes stay quiet. Background tabs can be throttled. Test one tab first.
+  Legacy Pages and customer links have no new controls.
+- [ ] Approve closed-app alerts separately. Use a dummy staging owner and a test device first.
+  Verify registration, a single acceptance with the tab closed, sound, notification privacy,
+  role removal and device replacement. The OS controls sound. On iOS use a supported
+  Home Screen installation. Mail remains independent. Review push and browser permissions
+  before authorising any production enrolment.
+
+### Closed-app pilot configuration for the operator
+
+Default off. No push bindings, keys, provider messages or devices provisioned.
+After separate approval, use an isolated KV binding KML_PUSH_STORE and a dedicated
+P-256 VAPID pair unrelated to recovery. Set the private JWK as a Worker secret
+KML_VAPID_JWK, the uncompressed base64url public point as KML_VAPID_PUBLIC,
+and a mailto contact as KML_PUSH_CONTACT. Configure KML_PUSH_OWNER_EMAIL (lowercase)
+and KML_PUSH_OWNER_SUB privately to match the designated verified Access identity.
+Require its existing explicit owner assignment in KML_STAFF_ROLES. Never widen permissions
+to enable notifications. Set KML_QUOTE_PUSH to true only after pilot approval.
+The registration button replaces the single subscription for 90 days. The app supports
+FCM, Mozilla and Apple push origins. Restrict KV access as the endpoint is sensitive.
+No customer fields leave the app in the ping. Delivery is best effort. Alerts can duplicate
+the in-tab tone if both are enabled. Re-register after expiry or a device change.
+On revocation disable the gate and delete the quote-device entry, then remove browser
+permission. Allow for KV propagation and already queued notifications (10 minute TTL).
+A disabled push pilot leaves quote acceptance and email intact.
+
+### Verification scope
+
+Changes implemented on a review branch only. Test commands use local synthetic fixtures.
+Run `npm run test:worker`, `KML_CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`
+and `python3 -B -m unittest discover -s tests/backup -p test_preflight.py`.
+No live credential, actual device delivery, production release or recovery is attested by these tests.

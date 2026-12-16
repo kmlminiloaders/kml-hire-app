@@ -1,5 +1,5 @@
 // A user gesture is required to unlock audio. Never store customer data here.
-export function quoteAlerts() {
+export const quoteAlerts = String.raw`function quoteAlerts() {
   const button = document.getElementById('quoteSound');
   const status = document.getElementById('quoteSoundStatus');
   let audio;
@@ -78,4 +78,4 @@ export function quoteAlerts() {
     }
   }, 30000);
   return notify;
-}
+}`;

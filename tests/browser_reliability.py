@@ -158,6 +158,36 @@ app.close();
         self.assertEqual(page.evaluate('tones.length'), 4)
         self.assertEqual(self.errors, [])
 
+    def test_dry_deposit_excludes_bond(self):
+        self.open_app([])
+        p=self.page
+        p.locator('[data-view=newjob]').click()
+        self.assertFalse(p.locator('#jobDeposit').is_visible())
+        p.locator('#hireType').select_option('dry')
+        p.locator('#customer').fill('Synthetic')
+        p.locator('#jobDeposit').fill('301')
+        self.assertFalse(p.locator('#jobDeposit').evaluate('e=>e.validity.valid'))
+        p.locator('#jobDeposit').fill('100.25')
+        p.locator('#jobBond').fill('500')
+        p.get_by_role('button',name='Save job').click()
+        self.assertEqual(p.evaluate('[sums().income,sums().outstanding,db.jobs[0].paid]'),[100.25,199.75,False])
+        p.evaluate("show('dryhire');document.getElementById('dhJob').value=db.jobs[0].id;openHire(true)")
+        self.assertEqual(p.locator('#dhBond').input_value(),'500')
+        self.assertEqual(p.locator('#dhHeld').input_value(),'0')
+        self.assertEqual(p.evaluate("db.jobs[0].paid=true;[sums().income,sums().outstanding]"),[300,0])
+        self.assertEqual(self.errors, [])
+
+    def test_deposit_on_accepted_dry_job_preserves_agreed_price(self):
+        self.open_app([dict(DRY_JOB, paid=False, total=915, quoteId="dry-quote")])
+        page = self.page
+        page.evaluate("editJob('dry-job')")
+        page.locator('#jobDeposit').fill('50')
+        page.get_by_role('button',name='Save job').click()
+        self.assertEqual(page.evaluate('[db.jobs[0].total,sums().income,sums().outstanding]'),[915,50,865])
+        page.evaluate("editJob('dry-job')")
+        self.assertTrue(page.locator('#jobDeposit').evaluate('e=>e.readOnly'))
+        self.assertEqual(self.errors, [])
+
     def open_return(self):
         self.page.locator("[data-view=dryhire]").click()
         self.page.locator("#dhJob").select_option(DRY_JOB["id"])
