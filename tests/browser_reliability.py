@@ -104,6 +104,8 @@ app.close();
                 self.ledger = data["record"]
                 self.revision += 1
             route.fulfill(json={"record": self.ledger, "revision": self.revision})
+        elif url.startswith(HOST + "/api/deposit-check?job="):
+            route.fulfill(json={"issued": getattr(self, "invoice_issued", False)})
         elif url == HOST + "/api/hire-agreement":
             route.fulfill(json={"text": "Synthetic agreement", "version": "test"})
         elif url.startswith(HOST + "/api/hire-drafts/"):
@@ -183,6 +185,7 @@ app.close();
         page.evaluate("editJob('dry-job')")
         page.locator('#jobDeposit').fill('50')
         page.get_by_role('button',name='Save job').click()
+        page.wait_for_function('db.jobs[0].depositCents===5000')
         self.assertEqual(page.evaluate('[db.jobs[0].total,sums().income,sums().outstanding]'),[915,50,865])
         page.evaluate("editJob('dry-job')")
         self.assertTrue(page.locator('#jobDeposit').evaluate('e=>e.readOnly'))

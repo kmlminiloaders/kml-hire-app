@@ -86,3 +86,27 @@ Changes implemented on a review branch only. Test commands use local synthetic f
 Run `npm run test:worker`, `KML_CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`
 and `python3 -B -m unittest discover -s tests/backup -p test_preflight.py`.
 No live credential, actual device delivery, production release or recovery is attested by these tests.
+
+### Dry Hire review in PR #58
+
+The original job form (96a693c, 22 November 2026) stored a paid flag. The handover
+register (9ed1fec, 27 November) added bond controls. The private interface (4cd4533)
+also lacked a job deposit input. Inspection of the 145 commits through a64dd37 and
+other available branch history found deposit references in notes and customer text.
+No removal commit for a dedicated numeric input was found. The field first appears
+in this draft. The deployed form will remain unchanged until release approval.
+
+Review **+ New Job → Dry Hire → Deposit received towards hire ($)**. Leave blank
+for no payment. Enter only money already received. The balance excludes the refundable
+bond. Use the existing handover for actual bond collection and settlement.
+A fully prepaid hire has zero due and can use the invoice register to create a receipt.
+The receipt stores the deposit and balance paid in cents. Earlier receipts retain their
+original format. No migration or backfill is required.
+
+Verified with synthetic data using the isolated Worker, with email intercepted.
+- `KML_CHROMIUM_PATH=/usr/bin/chromium python3 -B -m unittest discover -s tests -p '*.py' -k deposit -v`
+  passed five cases. Emulated Chromium widths of 390, 820 and 1440 checked visibility,
+  save, reload, invoice and final receipt. The tablet case used a full advance.
+- `node --test tests/billing-reliability.test.mjs` passed five cases including PDF amounts,
+  preserving earlier jobs, invoice and receipt payloads and document sequences.
+- Physical-device testing and release remain pending. Keep production data unchanged.

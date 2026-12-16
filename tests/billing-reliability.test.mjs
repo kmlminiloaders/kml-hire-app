@@ -111,3 +111,34 @@ test("staff cannot introduce or change deposits, finance can settle the balance"
  const saved=mergeStaffLedger("finance",finance,record).record.jobs[0];
  assert.deepEqual(saved,{...record.jobs[0],paid:true});
 });
+
+test("adding a dry hire preserves earlier paid jobs, issued invoices and receipts", async t=>{
+ const prior=[{id:"paid",type:"dry",paid:true,total:300,notes:"Synthetic historical job"},
+              {id:"issued",type:"dry",paid:false,total:450}];
+ const record={jobs:prior,expenses:[],deletedJobQuoteIds:[]};
+ let db;
+ const app=await openWorker({seed(database){
+  db=database;
+  db.prepare("INSERT INTO kml_ledger VALUES(1,?,1,'2026-01-01')").run(JSON.stringify(record));
+  for(const job of prior)db.prepare("INSERT INTO invoices(job_id,payload,created_at,sent_at) VALUES(?,?,'2026-01-01','2026-01-02')")
+    .run(job.id,JSON.stringify({jobId:job.id,total:job.total}));
+  db.prepare("INSERT INTO receipts VALUES(1,?,'2026-01-02','2026-01-02')")
+    .run(JSON.stringify({method:"Cash",invoice:"INV-0001",date:"2026-01-02"}));
+ }});
+ t.after(app.close);
+ const history=()=>["invoices","receipts","sqlite_sequence"].map(table=>db.prepare("SELECT * FROM "+table).all());
+ const before=history();
+ const save=jobs=>app.request(privateOrigin+"/api/ledger",{method:"POST",headers:{Origin:privateOrigin},
+   body:JSON.stringify({revision:1,record:{...record,jobs}})});
+ const url=privateOrigin+"/api/deposit-check?job=issued";
+ assert.equal((await app.request(url,{session:"none"})).status,401);
+ assert.deepEqual(await (await app.request(url)).json(),{issued:true});
+ for(const previous of prior){
+  assert.equal((await save(prior.map(job=>job===previous?{...job,depositCents:5000}:job))).status,409);
+ }
+ assert.equal((await save([...prior,{id:"new",paid:false,type:"dry",total:300,depositCents:5000}])).status,200);
+ const stored=JSON.parse(db.prepare("SELECT payload FROM kml_ledger").get().payload);
+ assert.deepEqual(stored.jobs.slice(0,2),prior);
+ assert.deepEqual(history(),before);
+ assert.equal(app.outbox.length,0);
+});
