@@ -298,6 +298,95 @@ class HireFlows(unittest.TestCase):
         self.choose_handover(booking, job)
         expect(booking.locator("#dhOut")).to_have_value("2026-12-05T09:15")
 
+    def set_required_bond(self, page, amount):
+        self.go(page, "settings")
+        self.fill(page, setDryBond=amount)
+        page.get_by_role("button", name="Save rates & settings").click()
+
+    def test_required_bond_job_defaults(self):
+        page, _ = self.open_staff_app()
+        self.go(page, "settings")
+        expect(page.locator("#setDryBond")).to_have_value("500.00")
+        self.set_required_bond(page, "650.50")
+        page.reload()
+        self.wait_for_sync(page)
+        for amount, cents in [(None, 65050), ("0", 0), ("175.25", 17525)]:
+            self.go(page, "newjob")
+            expect(page.locator("#jobBond")).to_be_hidden()
+            page.locator("#hireType").select_option("dry")
+            expect(page.locator("#jobBond")).to_have_value("650.50")
+            self.fill(page, customer=CUSTOMER)
+            if amount is not None:
+                self.fill(page, jobBond=amount)
+            page.get_by_role("button", name="Save job").click()
+            self.wait_for_sync(page)
+            job = self.json_api("/api/ledger")["record"]["jobs"][0]
+            self.assertEqual((job["bondDueCents"], job["total"], job["paid"]), (cents, 300, False))
+            self.choose_handover(page, job["id"])
+            expect(page.locator("#dhBond")).to_have_value(str(cents / 100).removesuffix(".0"))
+            expect(page.locator("#dhHeld")).to_have_value("0")
+        self.set_required_bond(page, "0")
+        self.go(page, "newjob")
+        page.locator("#hireType").select_option("dry")
+        expect(page.locator("#jobBond")).to_have_value("0.00")
+        page.evaluate("editJob(db.jobs[0].id)")
+        expect(page.locator("#jobBond")).to_have_value("175.25")
+        self.assertEqual(page.evaluate("[sums().outstanding,sums().income]"), [900, 0])
+
+    def test_required_bond_quote_default(self):
+        self.check_quote_bond("610.00", override=False)
+
+    def test_required_bond_quote_override(self):
+        self.check_quote_bond("275.25")
+
+    def test_required_bond_quote_waiver(self):
+        self.check_quote_bond("0.00")
+
+    def check_quote_bond(self, amount, override=True):
+        page, _ = self.open_staff_app(width=820)
+        self.set_required_bond(page, "610")
+        self.go(page, "quotes")
+        expect(page.locator("#quoteBond")).to_be_hidden()
+        page.locator("#qType").select_option("dry")
+        expect(page.locator("#quoteBond")).to_have_value("610.00")
+        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic Dry Hire")
+        if override:
+            self.fill(page, quoteBond=amount)
+        expect(page.locator("#qTotal")).to_have_text("$300.00")
+        page.get_by_role("button", name="Save quote").click()
+        row = page.locator("#quotesTable tr").filter(has_text=CUSTOMER)
+        expect(row).to_contain_text("Draft")
+        self.set_required_bond(page, "750")
+        self.go(page, "quotes")
+        expect(row).to_contain_text("Refundable bond $" + amount)
+        page.get_by_role("button", name="Send quote").click()
+        expect(row).to_contain_text("Sent")
+        [mail] = self.command("outbox")
+        for body in [mail["html"], mail["text"]]:
+            self.assertIn("$" + amount, body)
+            self.assertIn("$300.00", body)
+        link = next(part for part in mail["text"].split() if part.startswith(QUOTES + "/q/"))
+        customer, _ = self.new_page(session="none")
+        customer.goto(link)
+        expect(customer.locator("body")).to_contain_text("Refundable security bond required: $" + amount)
+        expect(customer.locator(".total")).to_have_text("Total: $300.00")
+        customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[name="agree"]').check()
+        customer.get_by_role("button", name="Accept quote").click()
+        expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        page.get_by_role("button", name="Refresh", exact=False).click()
+        expect(row).to_contain_text("Accepted")
+        self.wait_for_sync(page)
+        [job] = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual(job["bondDueCents"], round(float(amount)*100))
+        self.assertEqual(page.evaluate("[sums().outstanding,sums().income]"), [300, 0])
+        self.choose_handover(page, job["id"])
+        expect(page.locator("#dhBond")).to_have_value(amount.removesuffix(".00"))
+        expect(page.locator("#dhHeld")).to_have_value("0")
+        page.evaluate("editJob(db.jobs[0].id)")
+        self.assertTrue(page.locator("#jobBond").evaluate("el=>el.readOnly"))
+        expect(page.locator("#jobBond")).to_have_value(amount)
+
     def test_quote_email_without_mobile_and_customer_acceptance(self):
         page, _ = self.open_staff_app()
         self.go(page, "settings")
@@ -660,6 +749,7 @@ class HireFlows(unittest.TestCase):
         returned = self.json_api(f"/api/hire-returns/{job_id}")["record"]
         self.assertEqual(signed["due"], "2026-12-08T10:15")
         self.assertEqual(signed["excessRate"], 50)
+        self.assertEqual((signed["bond"], signed["held"]), (500, 500))
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
         self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
         review = page.locator("#excessReviewPanel")

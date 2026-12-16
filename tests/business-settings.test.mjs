@@ -51,3 +51,18 @@ test("production-style defaults leave shared settings inactive",async t=>{
  assert.equal((await fetch(app,"valid")).status,404);
  assert.equal((await fetch(app,"valid",{settings,revision:0})).status,404);
 });
+
+test("only the owner publishes a valid refundable bond, including zero",async t=>{
+ const app=await openWorker({staffEnv:flags});
+ t.after(app.close);
+ for(const dryBondCents of [-1,0.1,100000001,"500",null]){
+  assert.equal((await fetch(app,"owner",{revision:0,settings:{...settings,dryBondCents}})).status,400);
+ }
+ for(const [revision,dryBondCents] of [50000,0].entries()){
+  const payload={revision,settings:{...settings,dryBondCents}};
+  assert.equal((await fetch(app,"valid",payload)).status,403);
+  assert.equal((await fetch(app,"owner",payload)).status,200);
+  assert.equal((await (await fetch(app,"valid")).json()).settings.dryBondCents,dryBondCents);
+  assert.equal((await (await fetch(app,"other")).json()).settings.dryBondCents,undefined);
+ }
+});

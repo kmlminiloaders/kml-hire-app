@@ -31,3 +31,25 @@ PR #56 is live. Work through this order, starting with backups. Each production 
 - Review any later cleanup using a verified recovery plan and an exact approved candidate list. Approve future code releases and each production activation separately. [Development instructions](../AGENTS.md)
 
 The isolated rehearsal already covered role changes and revocation, phone and tablet layouts, draft recovery, wet and dry workflows, 13-table D1 recovery, invoice numbering and all four photo categories. [Verification record](TESTING.md#activation-readiness-rehearsal)
+
+## Dry Hire bond review
+
+- Set the default required refundable bond in Settings. The starting value is $500, matching the previous handover default.
+- For an individual Dry Hire job or quote, enter the agreed amount in the bond field. Enter zero if no bond is required. The bond appears separately on Dry Hire quotes and does not change the hire total.
+- Review quote acceptance and handover using synthetic data. Confirm that changing the setting affects future entries and that the existing handover fields still track collection and refunds.
+
+### PR #59 verification
+
+- The private staff app stores the required bond separately in cents. A quote snapshots
+  it on the first Dry Hire line, outside the line amount. The accepted job carries that
+  value. Existing handovers retain their saved required, held, refunded and retained
+  amounts. No migration, backfill or new access permissions are required.
+- Settings apply locally unless the existing shared-settings feature has separately
+  been authorised. Use the handover to record actual collection and refunds.
+- Synthetic checks passed with `npm run test:worker` and
+  `KML_CHROMIUM_PATH=/usr/bin/chromium python3 -B -m unittest discover -s tests -p '*.py' -k required_bond -v`.
+  The isolated flow covered $500 initial settings, a saved job default of $650.50,
+  individual overrides and zero. Accepted quotes retained $610, $275.25 or $0
+  after a change to $750. The $300 hire balance and zero income remained unchanged.
+- Review the latest PR checks before release. Real-device confirmation, owner approval,
+  merge and deployment are pending. Do not combine with PR #58.

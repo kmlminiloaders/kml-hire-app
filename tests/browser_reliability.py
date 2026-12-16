@@ -135,6 +135,15 @@ app.close();
         self.assertEqual(self.errors, [])
         return self.page.evaluate("key => JSON.parse(localStorage.getItem(key))", KEY)
 
+    def test_required_bond_prior_handover_survives_new_default(self):
+        previous = dict(SIGNED, bond=375, held=380, refund=350, retained=30, status="returned")
+        self.open_app([DRY_JOB], handovers={DRY_JOB["id"]: previous})
+        self.page.evaluate("db.settings.dryBondCents=0;persist()")
+        self.open_return()
+        for name, amount in (("Bond",375), ("Held",380), ("Refund",350), ("Retained",30)):
+            self.assertEqual(self.page.locator("#dh"+name).input_value(), str(amount))
+        self.assertEqual(self.stored()["handover"][DRY_JOB["id"]], previous)
+
     def test_recorded_excess_rate_stays_locked_and_missing_rates_stay_blank(self):
         for status, saved_rate, displayed in [("out", None, ""), ("returned", 68, "68"), ("out", 0, "0")]:
             with self.subTest(status=status, rate=saved_rate):

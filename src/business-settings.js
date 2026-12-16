@@ -1,4 +1,6 @@
-export const bookingSettings = ["wet","travelRate","freeKm","dry1","dry3","dry7","minHours","excessRate","attachmentRates"];
+import { validBondCents } from "../customer-documents.js";
+
+export const bookingSettings = ["wet","travelRate","freeKm","dry1","dry3","dry7","minHours","excessRate","attachmentRates","dryBondCents"];
 export const financeSettings = ["taxRate","gst","gstRate","fyStart","invoice"];
 export const invoiceSettings = ["abn","accountName","bsb","account","terms"];
 
@@ -10,6 +12,7 @@ const isRecord=value=>value && typeof value==="object" && !Array.isArray(value);
 function clean(settings){
  if(!isRecord(settings)||!isRecord(settings.invoice))return null;
  const data=visible(settings,"owner");
+ if(data.dryBondCents!==undefined&&!validBondCents(data.dryBondCents))return null;
  const {attachmentRates,wet,minHours,excessRate,taxRate,gst,gstRate,fyStart}=data;
  const invoice=pick(settings.invoice,invoiceSettings);
  const nonnegative=value=>Number.isFinite(value)&&value>=0;

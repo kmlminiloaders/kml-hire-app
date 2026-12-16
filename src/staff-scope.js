@@ -1,6 +1,6 @@
 const financeJobFields = ["id","customer","email","date","type","days","total","paid"];
 const bookingJobFields = [...financeJobFields,"customerId","customerAddress","phone","location","notes","hours",
- "travel","attachment","attachmentSelection","other","discount","created","quoteId"];
+ "travel","attachment","attachmentSelection","other","discount","created","quoteId","bondDueCents"];
 const fields = (record,names) => Object.fromEntries(names.filter(name=>Object.hasOwn(record,name)).map(name=>[name,record[name]]));
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 
