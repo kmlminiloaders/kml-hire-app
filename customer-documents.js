@@ -44,6 +44,17 @@ function esc(value) {
 
 const aud = value => new Intl.NumberFormat("en-AU", {style:"currency", currency:"AUD"}).format(Number(value) || 0);
 
+export function validBondCents(value) {
+ return Number.isSafeInteger(value) && value >= 0 && value <= 100000000;
+}
+
+export function quoteBondMarkup(quote) {
+ const cents = quote.items?.[0]?.bondDueCents;
+ return quote.hireType === "dry" && validBondCents(cents)
+  ? `<p><strong>Refundable security bond required:</strong> ${aud(cents / 100)}</p>`
+  : "";
+}
+
 export function printQuoteDocument(quote) {
  const q = customerQuote(quote);
  const rows = q.items.map(item => `<tr><td>${esc(item.description)}</td><td>${aud(item.amount)}</td></tr>`).join("");
@@ -51,7 +62,7 @@ export function printQuoteDocument(quote) {
  <style>body{font:15px Arial;padding:35px;color:#182326}.quote-brand{max-width:220px}h1{color:#078c85}.muted{color:#667}table{width:100%;border-collapse:collapse;margin:25px 0}td{padding:12px;border-bottom:1px solid #ddd}td:last-child{text-align:right;white-space:nowrap}.total{text-align:right;font-size:25px;font-weight:bold}footer{margin-top:40px;color:#667;font-size:12px}@media screen and (max-width:600px){body{margin:0;padding:16px;overflow-wrap:anywhere}td{padding:10px 6px}}</style>
  </head><body><div class="quote-brand">${brandedArtwork(true)}</div><h1>QUOTE ${esc(q.quoteNumber)}</h1>
  <p>Prepared for: <b>${esc(q.customer)}</b><br>Email: ${esc(q.email)}<br>Phone: ${esc(q.phone)}<br>Job date: ${esc(q.jobDate || "To be confirmed")}</p>
- <p>${esc(q.description)}</p><p>${esc(q.location)}</p><table>${rows}</table><div class="total">TOTAL ${aud(q.total)}</div>
+ <p>${esc(q.description)}</p><p>${esc(q.location)}</p><table>${rows}</table><div class="total">TOTAL ${aud(q.total)}</div>${quoteBondMarkup(q)}
  <p>${esc(q.notes).replace(/\n/g, "<br>")}</p><p>${esc(q.terms).replace(/\n/g, "<br>")}</p><p class="muted">GST is not charged. KML Mini Loaders · 0413 195 915</p>
  <footer>Thank you for considering KML Mini Loaders.</footer><script>window.onload=()=>window.print()</script></body></html>`;
 }
