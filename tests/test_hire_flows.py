@@ -29,6 +29,10 @@ class HireFlows(unittest.TestCase):
 
     def setUp(self):
         command = ["node", "tests/support/worker_bridge.mjs"]
+        if self._testMethodName.startswith("test_cashier"):
+            command.extend(["--scoped-staff", "--cashier"])
+            if self._testMethodName.endswith("locked"):
+                command.append("--locked")
         if self._testMethodName in ("test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
         if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
@@ -675,6 +679,40 @@ class HireFlows(unittest.TestCase):
         expect(phone.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
         expect(tablet.locator("#dhStart")).to_have_value("123")
 
+    def test_cashier_signing_locked(self):
+        page, _ = self.open_staff_app()
+        job = self.create_job(page, dry=True, email=EMAIL)
+        self.choose_handover(page, job)
+        expect(page.locator("#releaseStatus")).to_contain_text("locked")
+        expect(page.locator("#recordCollection")).to_be_disabled()
+        expect(page.locator("#dhSigner")).to_be_disabled()
+
+    def test_cashier_quote_to_return(self):
+        page, access = self.open_staff_app()
+        self.go(page, "quotes")
+        page.locator("#qType").select_option("dry")
+        page.locator("#qDays").select_option("3")
+        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic loader")
+        page.get_by_role("button", name="Save quote").click()
+        page.get_by_role("button", name="Send quote").click()
+        expect(page.locator("#quotesTable")).to_contain_text("Sent")
+        [mail] = self.command("outbox")
+        link = next(x for x in mail["text"].split() if x.startswith(QUOTES + "/q/"))
+        customer, _ = self.new_page(session="none")
+        customer.goto(link)
+        customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[name="agree"]').check()
+        customer.get_by_role("button", name="Accept quote").click()
+        expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        page.evaluate("refreshQuotes(true)")
+        self.go(page, "jobs")
+        self.wait_for_sync(page)
+        [job] = self.json_api("/api/ledger")["record"]["jobs"]
+        page.get_by_role("button", name="Mark paid").click()
+        expect(page.locator("#jobsTable")).to_contain_text("Paid")
+        expect(page.locator('button[data-view="invoices"]')).to_be_hidden()
+        self.complete_dry_return(page, access, job["id"], cashier=True)
+
     def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
         page, access = self.open_staff_app()
         job_id = self.create_job(page, dry=True, days="3", attachment_values=("0", "3"), email=EMAIL, save_customer=True)
@@ -682,6 +720,9 @@ class HireFlows(unittest.TestCase):
         page.get_by_role("button", name="Mark paid").click()
         expect(page.get_by_role("button", name="Paid", exact=True)).to_be_visible()
         self.wait_for_sync(page)
+        self.complete_dry_return(page, access, job_id)
+
+    def complete_dry_return(self, page, access, job_id, cashier=False):
         self.choose_handover(page, job_id)
         self.fill(page, dhOut="2026-12-05T09:15", dhHeld="500", dhStart="120")
         expect(page.locator("#dhExcessRate")).to_have_value("50")
@@ -710,7 +751,7 @@ class HireFlows(unittest.TestCase):
         with page.expect_response(lambda r: r.url.endswith(f"/signed-handovers/{job_id}/send")) as sent:
             page.get_by_role("button", name="Email signed collection PDF").click()
         self.assertEqual(sent.value.status, 200)
-        [collection_email] = self.command("outbox")
+        collection_email = self.command("outbox")[-1]
         self.assertEqual(collection_email["to"], [EMAIL])
         [collection_pdf] = collection_email["attachments"]
         self.assertEqual(collection_pdf["filename"], f"KML-collection-{job_id}.pdf")
@@ -752,6 +793,11 @@ class HireFlows(unittest.TestCase):
         self.assertEqual((signed["bond"], signed["held"]), (500, 500))
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
         self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
+        if cashier:
+            self.assertTrue(signed["recordedBy"])
+            self.assertEqual(signed["recordedBy"], returned["returnRecordedBy"])
+            self.assertEqual(signed["quoteId"], job_id)
+            return
         review = page.locator("#excessReviewPanel")
         expect(review).to_contain_text("2 excess hours at $50.00/hour · $100.00 proposed.")
         review.get_by_role("button", name="Waive charge").click()

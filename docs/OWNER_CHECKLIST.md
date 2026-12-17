@@ -53,3 +53,11 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
   after a change to $750. The $300 hire balance and zero income remained unchanged.
 - Review the latest PR checks before release. Real-device confirmation, owner approval,
   merge and deployment are pending. Do not combine with PR #58.
+
+## Dry Hire operations review • separate from quote-first
+
+- [x] Traced the signing gate on deployed 77a93dc. The pilot blocks ordinary customers across roles. An electronic return needs the stored collection. Verified the existing 47 Worker and 26 browser tests locally.
+- [x] Prepared a restricted payment route for review. With role enforcement on, an assigned Booking user also listed in the private KML_DRY_PAYMENT_STAFF JSON email array may confirm a full Dry Hire payment. Missing or invalid grants deny access. An existing matching invoice gets one receipt. Without an invoice the ledger records payment only. No refund transfer or email is initiated.
+- [ ] Before any change verify actual sign-in identities and role mapping including the owner. Without role enforcement admitted staff receive owner access. Check the effective role and signing indicator in Dry hire handover after an approved deployment. Confirm who may record payments, hold bonds, approve deductions and make refunds.
+- [ ] Confirm the final agreement including the hire schedule, machine and attachment induction, competent instructor and electronic consent requirements with the owner and insurer. The existing single signature covers two acknowledgements in a draft pilot. Reconcile the approved wording and signature requirements in code and reports, verify with dummy data, then seek explicit release and activation approval. Do not enable the draft pilot for real customers.
+- [ ] No production access, grants, activation or deployment from this branch. Leave backup jobs, photos and quote-first unchanged.

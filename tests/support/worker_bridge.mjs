@@ -15,7 +15,8 @@ if(scoped)staffEnv.KML_STAFF_PERMISSIONS_ENABLED="true";
 if(scoped&&process.argv.includes("--shared-settings"))staffEnv.KML_SHARED_SETTINGS_ENABLED="true";
 if(excessReview)staffEnv.KML_EXCESS_REVIEW_ENABLED="true";
 if(billingCorrections)staffEnv.KML_CORRECTION_REQUESTS_ENABLED="true";
-const worker = await openWorker({photoEnv:syntheticPhotoEnv(),staffEnv});
+if(scoped&&process.argv.includes("--cashier"))staffEnv.KML_DRY_PAYMENT_STAFF='["operator@example.invalid"]';
+const worker = await openWorker({signedPilot:!process.argv.includes("--locked"),photoEnv:syntheticPhotoEnv(),staffEnv});
 try{
  const setup = await worker.request(privateOrigin+"/api/ledger",{
   method:"POST",headers:{Origin:privateOrigin},session:scoped?"owner":"valid",

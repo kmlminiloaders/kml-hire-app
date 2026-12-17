@@ -68,3 +68,40 @@ test("finance scope can mark paid and handle expenses without changing bookings 
  const saved=(await ledger("owner")).record;
  assert.deepEqual(saved,{...start,jobs:[{...ownerJob,paid:true},invoiced],expenses:[]});
 });
+
+test("named Booking payment permission records one matching dry receipt without extra finance access",async t=>{
+ const staffEnv={...roleEnv,KML_DRY_PAYMENT_STAFF:'["operator@example.invalid"]'};
+ const app=await openWorker({staffEnv,signedPilot:false,seed(db){
+  db.prepare("INSERT INTO kml_ledger VALUES(1,?,7,'2026-12-07')").run(JSON.stringify({...start,jobs:[...start.jobs,{...ownerJob,id:"wet",type:"wet"}]}));
+  db.prepare("INSERT INTO invoices(job_id,payload,created_at) VALUES('invoiced',?,'2026-12-07')").run(JSON.stringify({total:300}));
+ }});
+ t.after(app.close);
+ const pay=(id,extra={},session="valid")=>app.request(privateOrigin+"/api/dry-payment/"+id,{
+  method:"POST",session,headers:{Origin:privateOrigin},body:JSON.stringify({revision:7,total:300,method:"Cash",date:"2025-01-01",...extra})});
+ assert.equal((await pay("wet")).status,409);
+ assert.equal((await pay("invoiced",{total:301})).status,409);
+ assert.equal((await pay("invoiced",{revision:6})).status,409);
+ assert.equal((await pay("invoiced",{},"other")).status,403);
+ assert.equal((await pay("invoiced")).status,200);
+ assert.equal((await pay("invoiced",{revision:8})).status,409);
+ for(const resource of ["invoices","receipts"])assert.equal((await app.request(privateOrigin+"/api/"+resource)).status,403);
+ const read=async path=>(await app.request(privateOrigin+"/api/"+path,{session:"owner"})).json();
+ const {record}=await read("ledger");
+ assert.deepEqual(record.expenses,start.expenses);
+ assert.deepEqual(record.jobs[0],ownerJob);
+ assert.equal(record.jobs[1].paid,true);
+ assert.equal(record.jobs[1].hirePayment.amount,300);
+ const {receipts}=await read("receipts");
+ assert.equal(receipts.length,1);
+ assert.equal(receipts[0].payload.method,"Cash");
+ assert.equal(app.outbox.length,0);
+});
+
+test("no dry payment grant by default, with malformed settings or with roles off",async t=>{
+ for(const staffEnv of [roleEnv,{...roleEnv,KML_DRY_PAYMENT_STAFF:"bad"},{KML_DRY_PAYMENT_STAFF:'["operator@example.invalid"]'}]){
+  const app=await openWorker({staffEnv,signedPilot:false});
+  try{
+   assert.equal((await app.request(privateOrigin+"/api/dry-payment/unpaid",{method:"POST",headers:{Origin:privateOrigin},body:"{}"})).status,403);
+  }finally{app.close()}
+ }
+});
