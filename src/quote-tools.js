@@ -2,7 +2,13 @@
 function installQuoteTools(){
  const byId=id=>document.getElementById(id);
  if(staffScope.quoteFirst){
-  for(const b of document.querySelectorAll('[data-view="newjob"],button[onclick*="newjob"]'))b.textContent='＋ New quote';
+  const create=document.querySelector('.nav button[data-view="newjob"]');
+  create.textContent='＋ New Quote';
+  create.classList.add('btn','primary');
+  byId('nav').before(create);
+  create.style.cssText='width:100%;margin-top:12px;min-height:44px';
+  create.onclick=()=>show('quotes');
+  for(const shortcut of document.querySelectorAll('#dashboard button[onclick*="newjob"],#jobs button[onclick*="newjob"]'))shortcut.remove();
  }
  const control=byId('soundControl');
  let audio;

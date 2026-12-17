@@ -311,7 +311,15 @@ class HireFlows(unittest.TestCase):
 
     def test_quote_first_revision_and_alert(self):
         page, _ = self.open_staff_app(width=390)
-        self.go(page, "newjob")
+        create = page.get_by_role("button", name="＋ New Quote", exact=True)
+        for width in (320, 390, 820, 1280):
+            page.set_viewport_size({"width": width, "height": 844})
+            for view in ("dashboard", "jobs"):
+                self.go(page, view)
+                expect(create).to_have_count(1)
+                expect(create).to_be_in_viewport(ratio=1)
+        page.set_viewport_size({"width": 390, "height": 844})
+        create.click()
         expect(page.locator("#quoteForm")).to_be_visible()
         page.evaluate("""() => {
             window.tones = 0;
@@ -321,12 +329,16 @@ class HireFlows(unittest.TestCase):
         page.locator("#soundControl").click()
         expect(page.locator("#soundControl")).to_have_text("Mute acceptance sound")
         page.locator("#qType").select_option("dry")
-        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic hire")
+        self.fill(page, qDate="2030-01-15", qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic hire")
+        page.locator('input[name="qAttachmentPick"][value="0"]').check()
+        page.locator('input[name="qAttachmentPick"][value="3"]').check()
+        expect(page.locator("#qTotal")).to_have_text("$445.00")
         page.get_by_role("button", name="Save quote").click()
         page.get_by_role("button", name="Send quote").click()
         page.get_by_role("button", name="Resend quote").click()
         expect(page.get_by_role("button", name="Edit quote")).to_be_visible()
         page.get_by_role("button", name="Edit quote").click()
+        page.locator("dialog").get_by_label("1 day dry hire ($)", exact=True).fill("280")
         page.get_by_label("Refundable bond ($)", exact=True).last.fill("125")
         page.get_by_role("button", name="Save revision").click()
         expect(page.locator("#quotesTable")).to_contain_text("Replaced")
@@ -355,6 +367,17 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
         [job] = self.json_api("/api/ledger")["record"]["jobs"]
         self.assertEqual(job["bondDueCents"], 12500)
+        self.assertEqual((job["customer"], job["email"], job["total"], job["attachment"]), (CUSTOMER, EMAIL, 425, 145))
+        self.assertEqual([x["name"] for x in job["attachmentSelection"]], ["Trencher", "150 mm auger"])
+        self.go(page, "jobs")
+        page.locator("#jobsTable").get_by_role("button", name="Edit", exact=True).click()
+        expect(page.locator("#jobTotal")).to_have_text("$425.00")
+        self.fill(page, notes="Synthetic notes")
+        page.locator("#jobForm").get_by_role("button", name="Save job").click()
+        expect(page.locator("#jobsTable")).to_be_visible()
+        self.wait_for_sync(page)
+        [edited] = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual((edited["notes"], edited["total"], edited["bondDueCents"]), ("Synthetic notes", 425, 12500))
         self.choose_handover(page, job["id"])
         expect(page.locator("#experienceInfo")).to_contain_text("yes")
 
@@ -748,6 +771,8 @@ class HireFlows(unittest.TestCase):
         [job] = self.json_api("/api/ledger")["record"]["jobs"]
         self.assertEqual((job["id"], job["quoteId"], job["bondDueCents"], job["paid"]),
                          (job_id, job_id, 50000, True))
+        self.assertEqual(job["attachment"], 0)
+        self.assertEqual(job["attachmentSelection"][0]["name"], "Trencher")
         self.choose_handover(page, job_id)
         expect(page.locator("#dryAccess")).to_contain_text("booking")
         expect(page.locator("#dryAccess")).to_contain_text("Can record payment")
@@ -766,6 +791,9 @@ class HireFlows(unittest.TestCase):
         page.locator("#qType").select_option("dry")
         page.locator("#qDays").select_option("3")
         self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic loader")
+        if self._testMethodName.endswith("locked"):
+            page.locator('input[name="qAttachmentPick"][value="0"]').check()
+            self.fill(page, qAttachment="0")
         page.get_by_role("button", name="Save quote").click()
         page.get_by_role("button", name="Send quote").click()
         expect(page.locator("#quotesTable")).to_contain_text("Sent")
