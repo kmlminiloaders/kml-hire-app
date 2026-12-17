@@ -33,6 +33,8 @@ class HireFlows(unittest.TestCase):
             command.extend(["--scoped-staff", "--cashier"])
             if self._testMethodName.endswith("locked"):
                 command.append("--locked")
+        if self._testMethodName.startswith("test_quote_first") or self._testMethodName=="test_cashier_quote_to_return":
+            command.append("--quote-first")
         if self._testMethodName in ("test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
         if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
@@ -307,6 +309,55 @@ class HireFlows(unittest.TestCase):
         self.fill(page, setDryBond=amount)
         page.get_by_role("button", name="Save rates & settings").click()
 
+    def test_quote_first_revision_and_alert(self):
+        page, _ = self.open_staff_app(width=390)
+        self.go(page, "newjob")
+        expect(page.locator("#quoteForm")).to_be_visible()
+        page.evaluate("""() => {
+            window.tones = 0;
+            const start = OscillatorNode.prototype.start;
+            OscillatorNode.prototype.start = function(...args){ window.tones++; return start.apply(this,args) };
+        }""")
+        page.locator("#soundControl").click()
+        expect(page.locator("#soundControl")).to_have_text("Mute acceptance sound")
+        page.locator("#qType").select_option("dry")
+        self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic hire")
+        page.get_by_role("button", name="Save quote").click()
+        page.get_by_role("button", name="Send quote").click()
+        page.get_by_role("button", name="Resend quote").click()
+        expect(page.get_by_role("button", name="Edit quote")).to_be_visible()
+        page.get_by_role("button", name="Edit quote").click()
+        page.get_by_label("Refundable bond ($)", exact=True).last.fill("125")
+        page.get_by_role("button", name="Save revision").click()
+        expect(page.locator("#quotesTable")).to_contain_text("Replaced")
+        page.get_by_role("button", name="Send quote").click()
+        expect(page.locator("#quotesTable")).to_contain_text("Sent")
+        messages = self.command("outbox")
+        self.assertEqual(len(messages), 3)
+        links = [next(x for x in m["text"].split() if x.startswith(QUOTES + "/q/")) for m in messages]
+        self.assertEqual(links[0], links[1])
+        self.assertNotEqual(links[0], links[2])
+        customer, _ = self.new_page(session="none")
+        customer.goto(links[0])
+        expect(customer.locator("#accept")).to_have_count(0)
+        customer.goto(links[2])
+        expect(customer.locator("body")).to_contain_text("$125.00")
+        customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[name="agree"]').check()
+        self.assertFalse(customer.locator("#accept").evaluate("e=>e.checkValidity()"))
+        customer.locator('[name="experience"][value="yes"]').check()
+        customer.get_by_role("button", name="Accept quote").click()
+        expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        page.evaluate("refreshQuotes(true)")
+        page.evaluate("refreshQuotes(true)")
+        self.assertEqual(page.evaluate("window.tones"), 4)  # two preview notes and one two-note alert
+        expect(page.locator("#quotesTable")).to_contain_text("Operator experience: yes")
+        self.wait_for_sync(page)
+        [job] = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual(job["bondDueCents"], 12500)
+        self.choose_handover(page, job["id"])
+        expect(page.locator("#experienceInfo")).to_contain_text("yes")
+
     def test_required_bond_job_defaults(self):
         page, _ = self.open_staff_app()
         self.go(page, "settings")
@@ -375,6 +426,7 @@ class HireFlows(unittest.TestCase):
         expect(customer.locator("body")).to_contain_text("Refundable security bond required: $" + amount)
         expect(customer.locator(".total")).to_have_text("Total: $300.00")
         customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('input[value="no"][name="experience"]').check()
         customer.locator('input[name="agree"]').check()
         customer.get_by_role("button", name="Accept quote").click()
         expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
@@ -689,7 +741,7 @@ class HireFlows(unittest.TestCase):
 
     def test_cashier_quote_to_return(self):
         page, access = self.open_staff_app()
-        self.go(page, "quotes")
+        self.go(page, "newjob")
         page.locator("#qType").select_option("dry")
         page.locator("#qDays").select_option("3")
         self.fill(page, qCustomer=CUSTOMER, qEmail=EMAIL, qDescription="Synthetic loader")
@@ -701,6 +753,7 @@ class HireFlows(unittest.TestCase):
         customer, _ = self.new_page(session="none")
         customer.goto(link)
         customer.locator('input[name="name"]').fill(CUSTOMER)
+        customer.locator('[name="experience"][value="no"]').check()
         customer.locator('input[name="agree"]').check()
         customer.get_by_role("button", name="Accept quote").click()
         expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
