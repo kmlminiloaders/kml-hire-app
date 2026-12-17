@@ -70,6 +70,7 @@ export async function collectionReportPDF(x) {
  line("Pickup: " + x.out + " (WA)");
  line("Return due: " + x.due + " (WA)");
  line("Collection meter: " + x.start);
+ if(Number.isFinite(x.bond)) line("Bond required: " + aud(x.bond));
  line("Bond held: " + aud(x.held));
  line("Machine hours per day: " + x.allowance);
  line("Excess rate: " + (x.excessRate == null ? "Not recorded" : aud(x.excessRate) + "/hour"));
@@ -84,6 +85,7 @@ export async function collectionReportPDF(x) {
  for (const item of x.inspections?.out || []) line(item.item + ": " + item.condition + " " + (item.notes || ""));
  line("Notes: " + (x.notesOut || ""));
  line("Customer acknowledgement",true);
+ if(x.agreementAcknowledgement) line(x.agreementAcknowledgement);
  line(x.acknowledgement);
  await signature(x.signature);
  line("Original stored signature.");
@@ -115,8 +117,10 @@ export async function returnReportPDF(x) {
  for (const item of x.inspections?.back || []) line(item.item + ": " + item.condition + (item.notes ? " - " + item.notes : ""));
  if (x.notesBack) line("Notes: " + x.notesBack);
  line("Bond settlement",true);
+ if(Number.isFinite(x.bond)) line("Bond required: " + aud(x.bond));
  line("Bond held: " + aud(x.held));
  line("Bond refunded: " + aud(x.refund));
  line("Bond retained: " + aud(x.retained));
+ if([x.held,x.refund,x.retained].every(Number.isFinite)) line("Balance still held: " + aud(Math.round((x.held-x.refund-x.retained)*100)/100));
  return save();
 }
