@@ -33,7 +33,7 @@ class HireFlows(unittest.TestCase):
             command.extend(["--scoped-staff", "--cashier"])
             if self._testMethodName.endswith("locked"):
                 command.append("--locked")
-        if self._testMethodName.startswith("test_quote_first") or self._testMethodName=="test_cashier_quote_to_return":
+        if self._testMethodName.startswith(("test_quote_first", "test_cashier_quote_")):
             command.append("--quote-first")
         if self._testMethodName in ("test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
@@ -739,7 +739,28 @@ class HireFlows(unittest.TestCase):
         expect(page.locator("#recordCollection")).to_be_disabled()
         expect(page.locator("#dhSigner")).to_be_disabled()
 
+    def test_cashier_quote_signing_locked(self):
+        page, _, job_id = self.create_paid_quoted_job()
+        page.reload()
+        self.wait_for_sync(page)
+        page.evaluate("refreshQuotes(true)")
+        self.wait_for_sync(page)
+        [job] = self.json_api("/api/ledger")["record"]["jobs"]
+        self.assertEqual((job["id"], job["quoteId"], job["bondDueCents"], job["paid"]),
+                         (job_id, job_id, 50000, True))
+        self.choose_handover(page, job_id)
+        expect(page.locator("#dryAccess")).to_contain_text("booking")
+        expect(page.locator("#dryAccess")).to_contain_text("Can record payment")
+        expect(page.locator("#dhHeld")).to_have_value("0")
+        expect(page.locator("#releaseStatus")).to_contain_text("locked")
+        expect(page.locator("#dhSigner")).to_be_disabled()
+        expect(page.locator("#recordCollection")).to_be_disabled()
+
     def test_cashier_quote_to_return(self):
+        page, access, job_id = self.create_paid_quoted_job()
+        self.complete_dry_return(page, access, job_id, cashier=True)
+
+    def create_paid_quoted_job(self):
         page, access = self.open_staff_app()
         self.go(page, "newjob")
         page.locator("#qType").select_option("dry")
@@ -764,7 +785,7 @@ class HireFlows(unittest.TestCase):
         page.get_by_role("button", name="Mark paid").click()
         expect(page.locator("#jobsTable")).to_contain_text("Paid")
         expect(page.locator('button[data-view="invoices"]')).to_be_hidden()
-        self.complete_dry_return(page, access, job["id"], cashier=True)
+        return page, access, job["id"]
 
     def test_dry_hire_collection_and_return_after_forced_session_expiry(self):
         page, access = self.open_staff_app()
