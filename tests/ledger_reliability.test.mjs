@@ -24,7 +24,7 @@ async function fixture(t, options={}) {
  const terms = (await request("/api/hire-agreement")).data;
  const safetyLabels = JSON.parse(source.match(/JSON\.stringify\(x\.safetyLabels\)!==JSON\.stringify\((\[[^\n]+?\])\)/)[1]);
  const signed = {
-  customer,status:"out",safetyVersion:"DW625-PM000103-21.2-short-v1",
+  customer,status:"out",safetyVersion:"DW625-PM000103-21.2-full-v1",
   safety:safetyLabels.map((_,index)=>index),safetyLabels,trainer:"Synthetic trainer",signer:"Synthetic signer",
   agreed:true,signature:"data:image/png;base64,dGVzdA==",
   agreementAccepted:true,agreementVersion:terms.version,agreementText:terms.text,
@@ -74,4 +74,12 @@ test("real-customer signing remains disabled with the pilot off", async t => {
  const blocked = await request("/api/signed-handovers/synthetic-job",{record:signed});
  assert.equal(blocked.status,403);
  assert.match(blocked.data.error,/pending approval/);
+});
+
+test("an abbreviated induction cannot authorise collection", async t => {
+ const {request,signed} = await fixture(t);
+ assert.equal(signed.safety.length,34);
+ for(const record of [{...signed,safety:signed.safety.slice(0,10)}, {...signed,safetyVersion:"DW625-PM000103-21.2-short-v1"}, {...signed,attachmentSafety:[]}]){
+  assert.equal((await request("/api/signed-handovers/synthetic-job",{record})).status,400);
+ }
 });
