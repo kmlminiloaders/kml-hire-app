@@ -9,6 +9,7 @@ database_id = "7ff07807-a3a8-4b66-bb0c-1b6d6e4bb005"
 
 [vars]
 KML_QUOTE_FIRST = "true"
+KML_SIGNED_PILOT = "true"
 APP_ORIGIN = "https://kmlminiloaders.github.io"
 BUSINESS_NAME = "Kendenup Mini Loaders"
 BUSINESS_PHONE = "0413 195 915"

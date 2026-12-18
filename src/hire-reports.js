@@ -87,12 +87,13 @@ export async function collectionReportPDF(x) {
  line("Customer acknowledgement",true);
  if(x.agreementAcknowledgement) line(x.agreementAcknowledgement);
  line(x.acknowledgement);
+ if(x.signatureNotice) line(x.signatureNotice);
  await signature(x.signature);
  line("Original stored signature.");
  if (x.agreementAccepted) {
   line("Accepted draft hire agreement - " + x.agreementVersion,true);
   for (const paragraph of x.agreementText.split("\n")) line(paragraph);
-  line("Draft pilot only - not an approved production agreement.");
+  line(x.signatureNotice ? "Integrated wording retained. Insurer verification outstanding." : "Draft pilot only - not an approved production agreement.");
  } else line("This report is not a separate signed hire agreement.");
  return save();
 }

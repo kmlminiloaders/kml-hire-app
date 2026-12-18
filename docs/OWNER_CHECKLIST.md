@@ -79,3 +79,8 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - [ ] To revert creation mode, set KML_QUOTE_FIRST=false in wrangler.toml, redeploy and refresh devices. Retain the version-aware build and all quote history. Do not roll back to a build unaware of replaced links. No database migration is required for this change.
 
 - [ ] Quote-first release check: run the packaged Worker mobile tests in Validate KML quote app. Confirm one + New Quote above the tabs on the private app. Keep legacy Pages device data intact.
+
+## Owner decision for 19 December
+
+- Owner authorises signing with unchanged integrated wording. Insurer comparison and coverage for electronic signing and trainer conditions remain unresolved. No insurer verification claimed. Retain all 34 practical and original checks and attachment demonstrations.
+- Verify individual staff role and competence before release. Keep financial, photo and backup restrictions. Disable KML_SIGNED_PILOT and redeploy to stop new customer signatures without changing saved documents.

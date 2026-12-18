@@ -833,6 +833,7 @@ class HireFlows(unittest.TestCase):
         page.get_by_role("button", name="Continue to collection").click()
         self.fill(page, dhTrainer="Synthetic trainer", dhSigner="Synthetic hirer",
                   dhNotesOut="Synthetic collection notes")
+        expect(page.locator("#dhSafety input")).to_have_count(34)
         for item in page.locator("#dhSafety input, #dhChecksOut input").all():
             item.check()
         for supplied in page.locator(".dhSupplied:checked").all():
@@ -891,6 +892,9 @@ class HireFlows(unittest.TestCase):
         signed = self.json_api(f"/api/signed-handovers/{job_id}")["record"]
         returned = self.json_api(f"/api/hire-returns/{job_id}")["record"]
         self.assertEqual(signed["due"], "2026-12-08T10:15")
+        self.assertEqual(len(signed["safetyLabels"]), 34)
+        self.assertIn("consent to signing electronically", signed["signatureNotice"])
+        self.assertEqual(signed["agreementVersion"], "2026-11-27-1-pilot")
         self.assertEqual(signed["excessRate"], 50)
         self.assertEqual((signed["bond"], signed["held"]), (500, 500))
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
