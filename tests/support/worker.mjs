@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import worker from "../../src/worker.js";
+const {default:worker} = process.env.KML_TEST_BUNDLE === "1"
+  ? await import("../../.wrangler/ci/worker.js")
+  : await import("../../src/worker.js");
 
 const source = await readFile(new URL("../../src/worker.js", import.meta.url), "utf8");
 const schema = await readFile(new URL("../../schema.sql", import.meta.url), "utf8");

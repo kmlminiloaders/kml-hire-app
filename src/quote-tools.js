@@ -1,5 +1,7 @@
-// Runs inside the private app. No external assets or customer data in alerts.
-function installQuoteTools(){
+// Browser code must stay literal. Serialising a bundled function leaks
+// Wrangler's Worker-only helpers (e.g. __name) into the private app.
+export const quoteTools=String.raw`
+;(function installQuoteTools(){
  const byId=id=>document.getElementById(id);
  if(staffScope.quoteFirst){
   const create=document.querySelector('.nav button[data-view="newjob"]');
@@ -94,5 +96,5 @@ function installQuoteTools(){
   dialog.onclose=()=>dialog.remove();
   dialog.showModal();
  };
-}
-export const quoteTools='\n;('+installQuoteTools.toString()+')();\n';
+})();
+`;
