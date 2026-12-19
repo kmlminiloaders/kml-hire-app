@@ -1,4 +1,16 @@
-# KML automated testing
+# KML testing
+
+## Physical testing register
+
+### 20 December 2026 AWST · Owner rehearsal · PASS
+
+The owner confirmed access to the owner-only rehearsal on a Samsung phone in Samsung Internet. After saving encrypted progress, fully closing Samsung Internet and reopening the rehearsal on the same phone, the owner saw the original test signature and all three acknowledgements restored.
+
+This result covers same-browser recovery only. The genuine collection and signed PDF checks remain open in the [owner checklist](OWNER_CHECKLIST.md#collection-verification). Keep unrelated development paused until both pass. Record only the outcome here, without customer information or signature images.
+
+[PR #65 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50484475722) · [Automated checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50484465110)
+
+## Automated testing
 
 GitHub Actions runs the Worker and Playwright suites on pull requests targeting `main` and on pushes to `main`. The test workflow needs repository read access and has no deployment step.
 

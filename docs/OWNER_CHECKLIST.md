@@ -1,6 +1,19 @@
-# KML owner checklist for when you return home
+# KML consolidated owner checklist
 
-PR #56 is live. Work through this order, starting with backups. Each production activation requires separate approval. Use the secure settings pages for credentials and keep private keys, customer information and exports out of Git and chat. [Current production status](PROJECT_STATUS.md)
+## Collection verification
+
+**20 December 2026 · 7:30 am AWST hire.** Keep unrelated development paused until both outstanding checks pass.
+
+- [x] Owner confirmed access to the restricted rehearsal.
+- [x] [Samsung Internet recovery passed](TESTING.md#physical-testing-register). The original test signature and all three acknowledgements returned after a full browser close and reopen.
+- [ ] **Genuine collection recorded.** Complete the full induction and handover. Select Record collection and confirm the server saved the signed collection. Save progress alone is insufficient.
+- [ ] **Signed PDF verified.** Retrieve the saved collection for the correct hire, open the signed PDF and check the signatory, visible signature, acknowledgements, agreement version and signing time.
+
+If either check fails, preserve the open form and device storage. Check for an existing saved collection before retrying. Keep customer evidence private.
+
+## Deferred owner tasks
+
+The current collection takes priority over the earlier planning notes below. Each production activation requires separate approval. Use the secure settings pages for credentials and keep private keys, customer information and exports out of Git and chat. [Current production status](PROJECT_STATUS.md)
 
 ## 1. Set up production backups and verify recovery
 
@@ -85,7 +98,7 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Owner authorises signing with unchanged integrated wording. Insurer comparison and coverage for electronic signing and trainer conditions remain unresolved. No insurer verification claimed. Retain all 34 practical and original checks and attachment demonstrations.
 - Verify individual staff role and competence before release. Keep financial, photo and backup restrictions. Disable KML_SIGNED_PILOT and redeploy to stop new customer signatures without changing saved documents.
 
-## Collection evidence correction · approval pending
+## Collection evidence correction · [PR #64 deployed](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50460699990)
 
 - Check View saved signed collection from a separate authorised device first. A server timestamp and original evidence distinguish a completed collection from a draft. A connection error is inconclusive. Do not alter the incident booking or backdate any subsequent acknowledgement.
 - Existing releases omitted signatory, signature and acceptances from progress. This update cannot recover omitted data. Keep old forms open if evidence is still visible. Coordinate rollout outside active signing. Older pages cannot submit without the new confirmation.
@@ -94,6 +107,6 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 
 ## Owner signature rehearsal
 
-- Verify the owner's exact Access identity has the explicit owner assignment in the private KML_STAFF_ROLES map. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
+- [x] Owner confirmed the explicit assignment works for rehearsal access. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
 - Dashboard → Signature rehearsal · TEST ONLY. Use only a zigzag. Wait for secure device confirmation and reopen on the same device, browser profile and owner account. This screen shares the pad, encryption and restore code. It has a separate key and storage slot and cannot finalise a collection or issue a PDF.
 - For a genuine collection wait for server confirmation and retrieve the signed PDF. A rehearsal or pending draft is never evidence of a customer signature.
