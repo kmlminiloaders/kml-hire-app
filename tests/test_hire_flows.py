@@ -35,7 +35,7 @@ class HireFlows(unittest.TestCase):
                 command.append("--locked")
         if self._testMethodName.startswith(("test_quote_first", "test_cashier_quote_")):
             command.append("--quote-first")
-        if self._testMethodName in ("test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
+        if self._testMethodName in ("test_owner_rehearsal", "test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
         if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
             command.append("--shared-settings")
@@ -260,6 +260,40 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
         self.assertEqual(page.reload().status, 200)
         self.wait_for_sync(page)
+
+    def test_owner_rehearsal(self):
+        page, access = self.open_staff_app(session="owner")
+        page.get_by_role("link", name="Signature rehearsal · TEST ONLY").click()
+        expect(page.locator("#dhSigner")).to_have_value("KML TEST ONLY")
+        for name in ("dhConfirmed", "dhTermsAgree", "dhAgree"):
+            page.locator("#"+name).check()
+        canvas = page.locator("#dhPad")
+        canvas.scroll_into_view_if_needed()
+        b = canvas.bounding_box()
+        page.mouse.move(b["x"]+25,b["y"]+25)
+        page.mouse.down()
+        page.mouse.move(b["x"]+83,b["y"]+80, steps=6)
+        page.mouse.up()
+        page.locator("#save").click(timeout=3500)
+        expect(page.locator("#dhEvidence")).to_contain_text("saved securely")
+        ink = canvas.evaluate("c=>c.toDataURL()")
+        context=page.context
+        page.close()
+        page=context.new_page()
+        page.goto(APP+"/")
+        page.get_by_role("link", name="Signature rehearsal · TEST ONLY").click()
+        expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+        self.assertEqual(page.evaluate("evidence.original"),ink)
+        for name in ("dhConfirmed", "dhTermsAgree", "dhAgree"):
+            expect(page.locator("#"+name)).to_be_checked()
+        self.assertEqual(page.locator("#recordCollection").count(),0)
+        page.on("dialog",self.accept_dialog)
+        page.locator("#clear").click()
+        expect(page.locator("#dhEvidence")).to_contain_text("Signatory progress saved")
+        page.reload()
+        expect(page.locator("#dhConfirmed")).to_be_enabled()
+        expect(page.locator("#dhSignStatus")).to_have_text("Not signed")
+        self.assertEqual(self.command("outbox"),[])
 
     def test_booking_and_finance_staff_have_separate_workspaces(self):
         booking, shared_device = self.open_staff_app()

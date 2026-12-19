@@ -64,3 +64,25 @@ test("signing progress keys stay private, stable and distinct across Access user
  assert.notEqual(second.secret,first.secret);
  assert.notEqual(second.scope,first.scope);
 });
+
+test("rehearsal requires explicit owner even without role enforcement and never writes business tables",async t=>{
+ let db;
+ const app=await openWorker({seed:d=>{db=d;seed(d)}});
+ t.after(app.close);
+ const snapshot=()=>["kml_ledger","handover_drafts","signed_handovers","hire_returns","invoices","receipts","customers"].map(table=>db.prepare("SELECT * FROM "+table).all());
+ const before=snapshot();
+ const home=async session=>(await app.request(privateOrigin+"/",{session})).text();
+ const page=session=>app.request(privateOrigin+"/signature-rehearsal",{session});
+ const key=(session,origin=privateOrigin)=>app.request(privateOrigin+"/api/signature-rehearsal/key",{method:"POST",session,headers:{Origin:origin},body:"{}"});
+ assert.doesNotMatch(await home("owner"),/href="\/signature-rehearsal"/);
+ assert.equal((await key("owner")).status,403);
+ app.setStaffRoles({"owner@example.invalid":"owner","operator@example.invalid":"booking","other@example.invalid":"finance"});
+ for(const session of ["none","expired","valid","other"]){
+  assert.equal((await page(session)).status,403);
+  assert.equal((await key(session)).status,403);
+ }
+ assert.equal((await key("owner",quoteOrigin)).status,403);
+ assert.equal((await page("owner")).status,200);
+ assert.equal((await key("owner")).status,200);
+ assert.deepEqual(snapshot(),before);
+});

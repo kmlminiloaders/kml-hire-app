@@ -8,7 +8,7 @@ export async function signingKey(db,subject) {
  return {secret:row.secret};
 }
 
-export const signingProgressScript=String.raw`
+const sharedStart=String.raw`
 let evidence=null, pendingInk=0,inkTicket=0;
 const hand=id=>document.getElementById(id);
 const signingFields=['dhSigner','dhConfirmed','dhAgree','dhTermsAgree'];
@@ -17,6 +17,8 @@ function signingInfo(){
  return {signer:val('dhSigner'),confirmed:hand('dhConfirmed').checked,
   agreed:hand('dhAgree').checked,terms:hand('dhTermsAgree').checked};
 }
+`;
+const collectionChecks=String.raw`
 function signingContext(){
  const j=db.jobs.find(x=>x.id===val('dhJob'));
  const checks=id=>Array.from(hand(id).querySelectorAll('input'),x=>[x.value,x.checked]);
@@ -70,6 +72,8 @@ function readyToSign(){
  hand('dhPad').style.opacity=missing.length?'.45':'1';
  return !missing.length;
 }
+`;
+const sharedEnd=String.raw`
 function inkMessage(e,message){
  if(e===evidence)hand('dhEvidence').textContent=message;
 }
@@ -176,3 +180,12 @@ window.addEventListener('beforeunload',event=>{
  if(pendingInk||evidence?.failed||dhDrawing){event.preventDefault();event.returnValue=''}
 });
 `;
+
+const canvas=String.raw`
+let dhSigned=false,dhDrawing=false;
+function dhClearSignature(){const c=document.getElementById('dhPad');c.getContext('2d').clearRect(0,0,c.width,c.height);dhSigned=false;dhDrawing=false;document.getElementById('dhSignStatus').textContent='Not signed';}
+function dhInitSignature(){const c=document.getElementById('dhPad'),ctx=c.getContext('2d');dhClearSignature();document.getElementById('dhSigner').value='';document.getElementById('dhAgree').checked=false;ctx.strokeStyle='#ffffff';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';const p=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};c.onpointerdown=e=>{if(dhDrawing)return;
+ if(!readyToSign()||evidence.original){hand('dhMissing').scrollIntoView({block:'center'});return;}dhDrawing=true;c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...p(e))};c.onpointermove=e=>{if(!dhDrawing)return;ctx.lineTo(...p(e));ctx.stroke();dhSigned=true;document.getElementById('dhSignStatus').textContent='Signature captured — check secure save status below'};c.onpointerup=c.onpointercancel=c.onlostpointercapture=()=>{if(!dhDrawing)return;dhDrawing=false;if(dhSigned)protectInk()};}
+`;
+export const signingProgressScript=sharedStart+collectionChecks+sharedEnd+canvas;
+export const rehearsalScript=sharedStart+sharedEnd+canvas;
