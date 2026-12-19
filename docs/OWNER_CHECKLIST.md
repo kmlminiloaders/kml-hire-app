@@ -91,3 +91,9 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Existing releases omitted signatory, signature and acceptances from progress. This update cannot recover omitted data. Keep old forms open if evidence is still visible. Coordinate rollout outside active signing. Older pages cannot submit without the new confirmation.
 - New signing progress is AES-GCM encrypted on the same device and browser profile. Each Access subject requires a private server key stored in the additive signing_device_keys table. Keep the keys intact. No pending signature is put into general cloud drafts. Internet is needed to unlock a booking. Wait for device confirmation before closing, and cloud confirmation before treating the collection as recorded.
 - Test the packaged app with dummy data. Check an offline save, expired session, closed page, restored signature, altered details, damaged encrypted data, final cloud confirmation and bond reconciliation. No deployment or production edits until approved.
+
+## Owner signature rehearsal
+
+- Verify the owner's exact Access identity has the explicit owner assignment in the private KML_STAFF_ROLES map. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
+- Dashboard → Signature rehearsal · TEST ONLY. Use only a zigzag. Wait for secure device confirmation and reopen on the same device, browser profile and owner account. This screen shares the pad, encryption and restore code. It has a separate key and storage slot and cannot finalise a collection or issue a PDF.
+- For a genuine collection wait for server confirmation and retrieve the signed PDF. A rehearsal or pending draft is never evidence of a customer signature.
