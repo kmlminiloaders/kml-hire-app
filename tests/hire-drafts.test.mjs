@@ -47,3 +47,20 @@ test("a recorded collection starts a separate return draft and a recorded return
  assert.equal((await request("POST",draft)).status,409);
  assert.deepEqual(await (await request("GET")).json(),{stage:"complete",record:null,revision:0,handover:{status:"returned"}});
 });
+
+test("signing progress keys stay private, stable and distinct across Access users", async t=>{
+ const app=await openWorker({seed});
+ t.after(app.close);
+ const route="/api/hire-drafts/signing/key";
+ const get=(session,origin=privateOrigin)=>app.request(privateOrigin+route,{session,method:"POST",headers:{Origin:origin},body:"{}"});
+ for(const session of ["none","expired"])assert.equal((await get(session)).status,401);
+ assert.equal((await get("valid",quoteOrigin)).status,401);
+ const response=await get("valid");
+ assert.equal(response.headers.get("Cache-Control"),"no-store");
+ const first=await response.json();
+ assert.equal(atob(first.secret).length,32);
+ assert.deepEqual(await (await get("valid")).json(),first);
+ const second=await (await get("other")).json();
+ assert.notEqual(second.secret,first.secret);
+ assert.notEqual(second.scope,first.scope);
+});

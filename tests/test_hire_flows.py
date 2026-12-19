@@ -831,15 +831,20 @@ class HireFlows(unittest.TestCase):
         expect(page.locator("#dhDue")).to_have_value("2026-12-08T09:15")
         self.fill(page, dhDue="2026-12-08T10:15")
         page.get_by_role("button", name="Continue to collection").click()
+        expect(page.locator("#dhSigner")).to_have_value(CUSTOMER)
+        expect(page.locator("#dhMissing")).to_contain_text("Instructor name")
         self.fill(page, dhTrainer="Synthetic trainer", dhSigner="Synthetic hirer",
                   dhNotesOut="Synthetic collection notes")
         expect(page.locator("#dhSafety input")).to_have_count(34)
         for item in page.locator("#dhSafety input, #dhChecksOut input").all():
             item.check()
+        expect(page.locator("#dhMissing")).to_contain_text("Demonstrate: 4-in-1 bucket")
         for supplied in page.locator(".dhSupplied:checked").all():
             supplied.locator("xpath=../..").locator(".dhDemonstrated").check()
         page.locator("#dhTermsAgree").check()
         page.locator("#dhAgree").check()
+        page.locator("#dhConfirmed").check()
+        expect(page.locator("#dhMissing")).to_contain_text("All checks complete")
         canvas = page.locator("#dhPad")
         canvas.scroll_into_view_if_needed()
         bounds = canvas.bounding_box()
@@ -848,8 +853,57 @@ class HireFlows(unittest.TestCase):
         page.mouse.move(bounds["x"] + 65, bounds["y"] + 40, steps=5)
         page.mouse.up()
         expect(page.locator("#dhSignStatus")).to_contain_text("Signature captured")
+        if cashier:
+            ink = page.locator("#dhPad").evaluate("c=>c.toDataURL()")
+            access["offline"] = True
+            page.get_by_role("button", name="Save progress", exact=True).click()
+            expect(page.locator("#dhEvidence")).to_contain_text("saved securely")
+            self.assertFalse(page.evaluate("JSON.stringify(localStorage).includes('Synthetic hirer')"))
+            self.assertFalse(page.evaluate("JSON.stringify(localStorage).includes('data:image/png')"))
+            access["offline"] = False
+            access["session"] = "expired"
+            page.get_by_role("button", name="Record collection").click()
+            expect(page.locator("#dhConnection")).to_contain_text("Reconnect")
+            access["session"] = "valid"
+            context = page.context
+            page.close()
+            access["offline"] = False
+            page = context.new_page()
+            page.set_default_timeout(8000)
+            page.on("pageerror", lambda error: self.errors.append(str(error)))
+            page.on("dialog", self.accept_dialog)
+            page.goto(APP + "/")
+            self.wait_for_sync(page)
+            self.choose_handover(page, job_id)
+            page.get_by_role("button", name="Continue to collection").click()
+            expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+            # A damaged local envelope must not be interpreted as valid evidence.
+            slot, envelope = page.evaluate("[evidence.slot,evidence.raw]")
+            page.evaluate("k=>localStorage.setItem(k,'broken')",slot)
+            page.reload()
+            self.wait_for_sync(page)
+            self.choose_handover(page, job_id)
+            page.get_by_role("button", name="Continue to collection").click()
+            expect(page.locator("#dhMissing")).to_contain_text("Cannot unlock")
+            self.assertFalse(page.evaluate("dhSigned"))
+            page.evaluate("([k,v])=>localStorage.setItem(k,v)",[slot,envelope])
+            page.reload()
+            self.wait_for_sync(page)
+            self.choose_handover(page, job_id)
+            page.get_by_role("button", name="Continue to collection").click()
+            expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+            expect(page.locator("#dhSigner")).to_have_value("Synthetic hirer")
+            for field in ("dhTermsAgree", "dhAgree", "dhConfirmed"):
+                expect(page.locator("#"+field)).to_be_checked()
+            self.fill(page, dhTrainer="Changed")
+            expect(page.locator("#dhMissing")).to_contain_text("Signed details changed")
+            self.fill(page, dhTrainer="Synthetic trainer")
+            expect(page.locator("#dhMissing")).to_contain_text("All checks complete")
         page.get_by_role("button", name="Record collection").click()
         expect(page.locator("#dhSummary")).to_contain_text("out")
+        expect(page.locator("#releaseStatus")).to_contain_text("Collection recorded successfully")
+        if cashier:
+            self.assertIsNone(page.evaluate("k=>localStorage.getItem(k)",slot))
         page.get_by_role("button", name="2. Collection").click()
         with page.expect_response(lambda r: r.url.endswith(f"/signed-handovers/{job_id}/send")) as sent:
             page.get_by_role("button", name="Email signed collection PDF").click()
@@ -900,6 +954,8 @@ class HireFlows(unittest.TestCase):
         self.assertEqual((returned["used"], returned["excess"], returned["excessCharge"]), (20, 2, 100))
         self.assertEqual((returned["refund"], returned["retained"]), (450, 50))
         if cashier:
+            self.assertEqual(signed["signature"], ink)
+            self.assertTrue(signed["signatoryConfirmed"])
             self.assertTrue(signed["recordedBy"])
             self.assertEqual(signed["recordedBy"], returned["returnRecordedBy"])
             self.assertEqual(signed["quoteId"], job_id)

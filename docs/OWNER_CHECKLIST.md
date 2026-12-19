@@ -84,3 +84,10 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 
 - Owner authorises signing with unchanged integrated wording. Insurer comparison and coverage for electronic signing and trainer conditions remain unresolved. No insurer verification claimed. Retain all 34 practical and original checks and attachment demonstrations.
 - Verify individual staff role and competence before release. Keep financial, photo and backup restrictions. Disable KML_SIGNED_PILOT and redeploy to stop new customer signatures without changing saved documents.
+
+## Collection evidence correction · approval pending
+
+- Check View saved signed collection from a separate authorised device first. A server timestamp and original evidence distinguish a completed collection from a draft. A connection error is inconclusive. Do not alter the incident booking or backdate any subsequent acknowledgement.
+- Existing releases omitted signatory, signature and acceptances from progress. This update cannot recover omitted data. Keep old forms open if evidence is still visible. Coordinate rollout outside active signing. Older pages cannot submit without the new confirmation.
+- New signing progress is AES-GCM encrypted on the same device and browser profile. Each Access subject requires a private server key stored in the additive signing_device_keys table. Keep the keys intact. No pending signature is put into general cloud drafts. Internet is needed to unlock a booking. Wait for device confirmation before closing, and cloud confirmation before treating the collection as recorded.
+- Test the packaged app with dummy data. Check an offline save, expired session, closed page, restored signature, altered details, damaged encrypted data, final cloud confirmation and bond reconciliation. No deployment or production edits until approved.
