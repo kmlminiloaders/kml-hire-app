@@ -26,6 +26,8 @@ async function fixture(t, options={}) {
  const signed = {
   customer,status:"out",safetyVersion:"DW625-PM000103-21.2-full-v1",
   safety:safetyLabels.map((_,index)=>index),safetyLabels,trainer:"Synthetic trainer",signer:"Synthetic signer",
+  signatoryConfirmed:true,signatureCapturedAt:"2026-12-05T01:00:00Z",
+  captureScope:Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("test"))).toString("hex"),
   agreed:true,signature:"data:image/png;base64,dGVzdA==",
   agreementAccepted:true,agreementVersion:terms.version,agreementText:terms.text,
   attachmentSafety:[{name:"4-in-1 bucket",demonstrated:true}],
