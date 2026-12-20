@@ -1,4 +1,30 @@
-# KML automated testing
+# KML testing
+
+## Physical testing register
+
+### Cloudflare two-phone test · deployed, physical verification pending
+
+[PR #69](https://github.com/kmlminiloaders/kml-hire-app/pull/69) passed [CI](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50603728455). [Release c9ebcf3](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50605035443) reported Worker 137b8d3f-f02a-4d75-b334-7dd6c58c63ca, CollectionLab binding and zero production rows read or written by schema setup. API healthy, Access redirects intact, direct Worker test route denied. No live staff map audit or authenticated device pass claimed.
+
+Two simulated identities verified save, close, restore, record and PDF retrieval. Additional packaged checks denied 12 out-of-scope writes and confirmed distinct browser keys, unchanged synthetic business ledger and empty outbox. Shared host and Worker, separate test SQLite storage. This replaces the owner-only test site for physical verification. Follow the [owner checklist](OWNER_CHECKLIST.md#collection-verification).
+
+### Genuine collection · physical verification pending
+
+- Earlier staff phone attempt failed. The checklist remained after reopening but signature recovery and final recording were unconfirmed. A different device showed a conflict. Preserve existing evidence and leave missing signatures unverified.
+- [PR #67](https://github.com/kmlminiloaders/kml-hire-app/pull/67) merged at f1992d5. [Automated verification](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50593772780) passed. Synthetic tests covered failed storage, offline save and reopen, delayed key with competing revision, expiry, tamper rejection, false confirmation, authenticated readback and PDF download on a second authorised browser.
+- [PR #68](https://github.com/kmlminiloaders/kml-hire-app/pull/68) preserved dashboard variables via keep_vars. [Main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50601412214) and [deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50601418690) passed at 4a787bf. Worker c7a230ef-8bc4-4a76-85b8-ecf1d2c8ff90. Schema setup read and wrote zero rows. Health passed. Private app, ledger and signing key redirected unauthenticated requests. Individual assignments and dashboard values have not been audited.
+- Isolated owner-private Site build ac091cb uses its own D1, synthetic Booking role, $0 fixture and TEST ONLY report. Local packaged Worker checks passed for signed readback and PDF generation. Ledger writes, document issuance, email and a different booking returned 403. No hosted browser or physical-device pass claimed.
+- Pending physical verification of Lucas’s access, signature recovery, recorded collection and signed PDF. Follow the [owner checklist](OWNER_CHECKLIST.md#collection-verification). No customer identifiers or images in this register.
+
+### 20 December 2026 AWST · Owner rehearsal · PASS
+
+The owner confirmed access to the owner-only rehearsal on a Samsung phone in Samsung Internet. After saving encrypted progress, fully closing Samsung Internet and reopening the rehearsal on the same phone, the owner saw the original test signature and all three acknowledgements restored.
+
+This result covers same-browser recovery only. The genuine collection and signed PDF checks remain open in the [owner checklist](OWNER_CHECKLIST.md#collection-verification). Keep unrelated development paused until both pass. Record only the outcome here, without customer information or signature images.
+
+[PR #65 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50484475722) · [Automated checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50484465110)
+
+## Automated testing
 
 GitHub Actions runs the Worker and Playwright suites on pull requests targeting `main` and on pushes to `main`. The test workflow needs repository read access and has no deployment step.
 

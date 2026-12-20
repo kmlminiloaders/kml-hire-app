@@ -1,6 +1,21 @@
-# KML owner checklist for when you return home
+# KML consolidated owner checklist
 
-PR #56 is live. Work through this order, starting with backups. Each production activation requires separate approval. Use the secure settings pages for credentials and keep private keys, customer information and exports out of Git and chat. [Current production status](PROJECT_STATUS.md)
+## Collection verification
+
+Keep unrelated development paused until physical recovery, confirmed recording and the signed PDF all pass. [Testing register](TESTING.md#physical-testing-register)
+
+- [x] Owner rehearsal passed in Samsung Internet. Rehearsal does not record a collection.
+- [x] [PR #67](https://github.com/kmlminiloaders/kml-hire-app/pull/67) merged after isolated tests.
+- [x] [Production deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50601418690) completed with keep_vars. Health and login redirects checked.
+- [x] [Cloudflare test release #69](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50605035443) deployed. Use https://app.kmlminiloaders.com.au/collection-test/ in a normal browser. The previous ChatGPT test site is superseded.
+- [ ] Lucas opens the link with his own KML Access email. Confirm the yellow TEST ONLY banner, $0 and synthetic hirer. Access requires a verified identity with explicit booking, staff or owner mapping. If denied, check the Access allow policy and existing KML_STAFF_ROLES map. Preserve all entries and enforcement settings.
+- [ ] On Lucas’s phone check the three simulated acknowledgements and draw a zigzag. Wait for Save progress to explicitly confirm secure signature storage. Fully close, reopen the same URL on the same phone and browser with the same login. Verify the original zigzag and acknowledgements. Record collection once and confirm success.
+- [ ] Shaun opens the same URL with his own login after confirmation. Choose 2. Collection, View saved signed collection, then Download signed collection PDF. Verify the TEST ONLY watermark, synthetic name, matching ink, agreement and time.
+- [ ] Record only pass or fail. If saving fails keep the form open. Preserve both drafts on conflict. If completion is uncertain, retrieve before retrying. Never clear storage, enter real data or sign on behalf of a customer.
+
+## Deferred owner tasks
+
+The current collection takes priority over the earlier planning notes below. Each production activation requires separate approval. Use the secure settings pages for credentials and keep private keys, customer information and exports out of Git and chat. [Current production status](PROJECT_STATUS.md)
 
 ## 1. Set up production backups and verify recovery
 
@@ -85,7 +100,7 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Owner authorises signing with unchanged integrated wording. Insurer comparison and coverage for electronic signing and trainer conditions remain unresolved. No insurer verification claimed. Retain all 34 practical and original checks and attachment demonstrations.
 - Verify individual staff role and competence before release. Keep financial, photo and backup restrictions. Disable KML_SIGNED_PILOT and redeploy to stop new customer signatures without changing saved documents.
 
-## Collection evidence correction · approval pending
+## Collection evidence correction · [PR #64 deployed](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50460699990)
 
 - Check View saved signed collection from a separate authorised device first. A server timestamp and original evidence distinguish a completed collection from a draft. A connection error is inconclusive. Do not alter the incident booking or backdate any subsequent acknowledgement.
 - Existing releases omitted signatory, signature and acceptances from progress. This update cannot recover omitted data. Keep old forms open if evidence is still visible. Coordinate rollout outside active signing. Older pages cannot submit without the new confirmation.
@@ -94,19 +109,6 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 
 ## Owner signature rehearsal
 
-- Verify the owner's exact Access identity has the explicit owner assignment in the private KML_STAFF_ROLES map. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
+- [x] Owner confirmed the explicit assignment works for rehearsal access. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
 - Dashboard → Signature rehearsal · TEST ONLY. Use only a zigzag. Wait for secure device confirmation and reopen on the same device, browser profile and owner account. This screen shares the pad, encryption and restore code. It has a separate key and storage slot and cannot finalise a collection or issue a PDF.
 - For a genuine collection wait for server confirmation and retrieve the signed PDF. A rehearsal or pending draft is never evidence of a customer signature.
-
-### Genuine collection verification — pending owner review
-
-- Use a simulated booking in an isolated test environment. Complete the full induction and sign with test ink. Save progress and wait for explicit signature confirmation. Changing stage, checklist sync and the rehearsal do not confirm a signed collection.
-- Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
-- Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.
-
-### Cloudflare collection test — pending release and physical verification
-
-- [x] Two simulated Access identities on the test route. Booking saved and reopened test ink, Owner retrieved the watermarked PDF. Packaged Worker and isolated SQLite readback passed locally.
-- [ ] Confirm release and Cloudflare login on both phones. Each participant uses their own KML identity. Only explicitly assigned owner, booking or staff roles qualify. No shared credentials.
-- [ ] On the first phone check the yellow TEST ONLY banner, synthetic hirer and $0. Use a zigzag only. Save progress, wait for secure confirmation, close and reopen the same browser with the same account. Check the signature and three acknowledgements before recording once.
-- [ ] On the second phone open the test route after confirmation. Select 2. Collection and download the watermarked signed collection PDF. Confirm ink and details. Keep unrelated development paused pending the result.
