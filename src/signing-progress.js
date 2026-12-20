@@ -101,9 +101,12 @@ function protectInk(clear=false){
   const write=()=>{
    if(localStorage.getItem(e.slot)!==e.raw)throw Error('Another tab changed the draft');
    localStorage.setItem(e.slot,packed);
+   if(localStorage.getItem(e.slot)!==packed)throw Error('Signature readback failed');
    e.raw=packed;
   };
   if(navigator.locks)await navigator.locks.request(e.slot,write);else write();
+  if(number!==e.sequence||e!==evidence||context!==signingContext()||
+     JSON.stringify(info)!==JSON.stringify(signingInfo()))return false;
   if(number===e.sequence){
    e.failed=false;
    if(e===evidence)readyToSign();
@@ -164,6 +167,7 @@ async function initialiseInk(j,restricted,recorded){
   e.blocked='Cannot unlock signing progress. Reconnect, sign in with the same account and reopen the booking. Do not clear storage.';
  }
  if(e===evidence){
+  if(e.blocked)inkMessage(e,e.blocked);
   if(e.ready)for(const id of signingFields)hand(id).disabled=false;
   readyToSign();
  }
