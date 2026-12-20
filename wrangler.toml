@@ -24,3 +24,12 @@ enabled = true
 enabled = true
 invocation_logs = false
 head_sampling_rate = 1
+
+# Shared synthetic collection only. No production database binding is passed to test handlers.
+[[durable_objects.bindings]]
+name = "COLLECTION_LAB"
+class_name = "CollectionLab"
+
+[[migrations]]
+tag = "collection-lab-v1"
+new_sqlite_classes = ["CollectionLab"]
