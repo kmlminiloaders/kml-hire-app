@@ -2,14 +2,17 @@
 
 ## Collection verification
 
-**20 December 2026 · 7:30 am AWST hire.** Keep unrelated development paused until both outstanding checks pass.
+Keep unrelated development paused until physical recovery, confirmed recording and the signed PDF all pass. [Testing register](TESTING.md#physical-testing-register)
 
-- [x] Owner confirmed access to the restricted rehearsal.
-- [x] [Samsung Internet recovery passed](TESTING.md#physical-testing-register). The original test signature and all three acknowledgements returned after a full browser close and reopen.
-- [ ] **Genuine collection recorded.** Complete the full induction and handover. Select Record collection and confirm the server saved the signed collection. Save progress alone is insufficient.
-- [ ] **Signed PDF verified.** Retrieve the saved collection for the correct hire, open the signed PDF and check the signatory, visible signature, acknowledgements, agreement version and signing time.
+- [x] Owner rehearsal passed in Samsung Internet. Rehearsal does not record a collection.
+- [x] [PR #67](https://github.com/kmlminiloaders/kml-hire-app/pull/67) merged after isolated tests.
+- [ ] Confirm deployment with dashboard-managed settings preserved. Lucas signs in with his own existing login and checks access to Dry Hire. Stop if locked.
+- [ ] Use a fresh isolated test booking with a separate test database for any simulation. In production, perform these checks only during an actual handover with the customer present. Never enter dummy payments, safety confirmations or test ink in production. Do not reuse a disputed draft.
+- [ ] Complete the real checks, full practical induction and attachment demonstrations. Verify actual payment and bond, signatory and all acknowledgements. Have the customer sign. Tap **Save progress**. Wait for explicit secure signature confirmation. A synced checklist alone is insufficient.
+- [ ] Fully close and reopen the same app on the same phone under the same login. Return to the booking and **2. Collection**. Confirm the original signature, signer, three acknowledgements and checklist.
+- [ ] Tap **Record collection** once. Wait for **Collection recorded successfully**. With a second authorised login or device, open the same booking and **2. Collection**, choose **View saved signed collection**, then **Download signed collection PDF**. Check the visible ink, signer, acknowledgements, agreement version and time.
 
-If either check fails, preserve the open form and device storage. Check for an existing saved collection before retrying. Keep customer evidence private.
+If saving fails, keep the form open. Preserve both copies on conflict. Never clear storage or backdate evidence. If recording is uncertain, check **View saved signed collection** before retrying. Use the approved paper fallback if necessary. Record only pass or fail here.
 
 ## Deferred owner tasks
 
@@ -110,9 +113,3 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - [x] Owner confirmed the explicit assignment works for rehearsal access. The default owner display alone is insufficient. Do not change general role enforcement for a rehearsal.
 - Dashboard → Signature rehearsal · TEST ONLY. Use only a zigzag. Wait for secure device confirmation and reopen on the same device, browser profile and owner account. This screen shares the pad, encryption and restore code. It has a separate key and storage slot and cannot finalise a collection or issue a PDF.
 - For a genuine collection wait for server confirmation and retrieve the signed PDF. A rehearsal or pending draft is never evidence of a customer signature.
-
-### Genuine collection verification — pending owner review
-
-- Use a simulated booking in an isolated test environment. Complete the full induction and sign with test ink. Save progress and wait for explicit signature confirmation. Changing stage, checklist sync and the rehearsal do not confirm a signed collection.
-- Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
-- Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.

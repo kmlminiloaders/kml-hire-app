@@ -2,6 +2,13 @@
 
 ## Physical testing register
 
+### Genuine collection · physical verification pending
+
+- Earlier staff phone attempt failed. The checklist remained after reopening but signature recovery and final recording were unconfirmed. A different device showed a conflict. Preserve existing evidence and leave missing signatures unverified.
+- [PR #67](https://github.com/kmlminiloaders/kml-hire-app/pull/67) merged at f1992d5. [Automated verification](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50593772780) passed. Synthetic tests covered failed storage, offline save and reopen, delayed key with competing revision, expiry, tamper rejection, false confirmation, authenticated readback and PDF download on a second authorised browser.
+- Release pending preservation of dashboard-managed settings. See [#68](https://github.com/kmlminiloaders/kml-hire-app/pull/68).
+- Pending physical verification of Lucas’s access, signature recovery, recorded collection and signed PDF. Follow the [owner checklist](OWNER_CHECKLIST.md#collection-verification). No customer identifiers or images in this register.
+
 ### 20 December 2026 AWST · Owner rehearsal · PASS
 
 The owner confirmed access to the owner-only rehearsal on a Samsung phone in Samsung Internet. After saving encrypted progress, fully closing Samsung Internet and reopening the rehearsal on the same phone, the owner saw the original test signature and all three acknowledgements restored.
