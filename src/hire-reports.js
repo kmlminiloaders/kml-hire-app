@@ -8,7 +8,7 @@ const returnChecks = [
  "Damage and cleanliness inspected", "Additional charges reviewed", "Bond settlement recorded"
 ];
 
-async function createReport(title) {
+async function createReport(title,lab) {
  const document = await PDFDocument.create();
  const font = await document.embedFont(StandardFonts.Helvetica);
  const bold = await document.embedFont(StandardFonts.HelveticaBold);
@@ -20,7 +20,7 @@ async function createReport(title) {
   page = document.addPage([595,842]);
   page.drawRectangle({x:0,y:760,width:595,height:82,color:ink});
   page.drawImage(artwork, {x:35,y:771,...artwork.scaleToFit(92,62)});
-  page.drawText("KENDENUP MINI LOADERS", {x:146,y:803,size:18,font:bold,color:white});
+  page.drawText(lab?"TEST ONLY - NO LEGAL EFFECT":"KENDENUP MINI LOADERS", {x:146,y:803,size:18,font:bold,color:white});
   page.drawText(title, {x:146,y:779,size:12,font:bold,color:white});
   y = 730;
  }
@@ -61,8 +61,8 @@ async function createReport(title) {
  return {line,signature,save:() => document.saveAsBase64()};
 }
 
-export async function collectionReportPDF(x) {
- const {line,signature,save} = await createReport("SIGNED COLLECTION / SAFETY INDUCTION");
+export async function collectionReportPDF(x,lab=false) {
+ const {line,signature,save} = await createReport("SIGNED COLLECTION / SAFETY INDUCTION",lab);
  line("Customer: " + x.customer,true);
  line("Signed by: " + x.signer);
  line("Instructor: " + x.trainer);
@@ -98,8 +98,8 @@ export async function collectionReportPDF(x) {
  return save();
 }
 
-export async function returnReportPDF(x) {
- const {line,save} = await createReport("DRY HIRE RETURN INSPECTION");
+export async function returnReportPDF(x,lab=false) {
+ const {line,save} = await createReport("DRY HIRE RETURN INSPECTION",lab);
  line("Customer: " + x.customer,true);
  line("Pickup: " + x.out + " (WA)");
  line("Expected return: " + x.due + " (WA)");

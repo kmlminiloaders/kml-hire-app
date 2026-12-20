@@ -103,3 +103,10 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Use a simulated booking in an isolated test environment. Complete the full induction and sign with test ink. Save progress and wait for explicit signature confirmation. Changing stage, checklist sync and the rehearsal do not confirm a signed collection.
 - Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
 - Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.
+
+### Cloudflare collection test — pending release and physical verification
+
+- [x] Two simulated Access identities on the test route. Booking saved and reopened test ink, Owner retrieved the watermarked PDF. Packaged Worker and isolated SQLite readback passed locally.
+- [ ] Confirm release and Cloudflare login on both phones. Each participant uses their own KML identity. Only explicitly assigned owner, booking or staff roles qualify. No shared credentials.
+- [ ] On the first phone check the yellow TEST ONLY banner, synthetic hirer and $0. Use a zigzag only. Save progress, wait for secure confirmation, close and reopen the same browser with the same account. Check the signature and three acknowledgements before recording once.
+- [ ] On the second phone open the test route after confirmation. Select 2. Collection and download the watermarked signed collection PDF. Confirm ink and details. Keep unrelated development paused pending the result.
