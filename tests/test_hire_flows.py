@@ -303,7 +303,7 @@ class HireFlows(unittest.TestCase):
         expect(booking.locator("#jobsTable").get_by_role("button", name="Mark paid")).to_have_count(0)
         self.choose_handover(booking, job)
         self.fill(booking, dhOut="2026-12-05T09:15")
-        expect(booking.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        expect(booking.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
 
         finance, _ = self.open_staff_app(width=768, session="other")
         expect(finance.locator('button[data-view="newjob"]')).to_be_hidden()
@@ -756,7 +756,7 @@ class HireFlows(unittest.TestCase):
         job_id = self.create_job(phone, dry=True)
         self.choose_handover(phone, job_id)
         self.fill(phone, dhOut="2026-12-05T09:15", dhStart="120", dhExcessRate="62.5")
-        expect(phone.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        expect(phone.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
 
         tablet, _ = self.open_staff_app(width=820)
         self.choose_handover(tablet, job_id)
@@ -771,7 +771,7 @@ class HireFlows(unittest.TestCase):
         context = phone.context
         phone.close()
         self.fill(tablet, dhStart="125")
-        expect(tablet.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        expect(tablet.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
 
         access["offline"] = False
         context.set_offline(False)
@@ -785,7 +785,7 @@ class HireFlows(unittest.TestCase):
         expect(phone.locator("#dhStart")).to_have_value("123")
         self.assertEqual(self.json_api(f"/api/hire-drafts/{job_id}")["record"]["start"], "125")
         phone.get_by_role("button", name="Use this device’s draft").click()
-        expect(phone.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        expect(phone.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
         expect(tablet.locator("#dhStart")).to_have_value("123")
 
     def test_cashier_signing_locked(self):
@@ -889,14 +889,27 @@ class HireFlows(unittest.TestCase):
         expect(page.locator("#dhSignStatus")).to_contain_text("Signature captured")
         if cashier:
             ink = page.locator("#dhPad").evaluate("c=>c.toDataURL()")
+            page.evaluate("""() => {
+                const store = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(k,v){
+                    if(k===KEY) throw Error('simulated quota');
+                    return store.call(this,k,v);
+                };
+                window.restoreWrite = () => { Storage.prototype.setItem = store; };
+            }""")
+            page.get_by_role("button", name="Save progress", exact=True).click()
+            expect(page.locator("#dhEvidence")).to_contain_text("SAVE FAILED")
+            page.evaluate("restoreWrite()")
             access["offline"] = True
             page.get_by_role("button", name="Save progress", exact=True).click()
             expect(page.locator("#dhEvidence")).to_contain_text("saved securely")
+            self.assertIn("Collection NOT recorded", self.dialogs[-1])
             self.assertFalse(page.evaluate("JSON.stringify(localStorage).includes('Synthetic hirer')"))
             self.assertFalse(page.evaluate("JSON.stringify(localStorage).includes('data:image/png')"))
             access["offline"] = False
             access["session"] = "expired"
             page.get_by_role("button", name="Record collection").click()
+            page.wait_for_function("!collectionBusy")
             expect(page.locator("#dhConnection")).to_contain_text("Reconnect")
             access["session"] = "valid"
             context = page.context
@@ -911,6 +924,40 @@ class HireFlows(unittest.TestCase):
             self.choose_handover(page, job_id)
             page.get_by_role("button", name="Continue to collection").click()
             expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+            # A tablet updates the cloud copy while the signing phone is closed.
+            expect(page.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
+            page.close()
+            tablet, _ = self.open_staff_app(session="owner", width=820)
+            self.choose_handover(tablet, job_id)
+            expect(tablet.locator("#dhStart")).to_have_value("120")
+            self.fill(tablet, dhStart="125")
+            expect(tablet.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
+            tablet.close()
+            page = context.new_page()
+            page.on("dialog", self.accept_dialog)
+            page.on("pageerror", lambda error: self.errors.append(str(error)))
+            page.goto(APP + "/")
+            self.wait_for_sync(page)
+            page.evaluate("""() => {
+                const original = apiCall;
+                const delay = new Promise(resolve => {window.unlock = resolve});
+                apiCall = async (path, opts) => {
+                    if(path.endsWith('/signing/key')) await delay;
+                    return original(path, opts);
+                };
+            }""")
+            self.choose_handover(page, job_id)
+            expect(page.locator("#dhCloudStatus")).to_contain_text("Another device saved")
+            page.get_by_role("button", name="Use cloud draft").click()
+            expect(page.locator("#dhCloudStatus")).to_contain_text("protected")
+            expect(page.locator("#dhStart")).to_have_value("120")
+            self.assertEqual(self.json_api(f"/api/hire-drafts/{job_id}")["record"]["start"], "125")
+            page.evaluate("unlock()")
+            page.get_by_role("button", name="Continue to collection").click()
+            expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+            self.assertTrue(page.evaluate("ink=>evidence.original===ink", ink))
+            page.get_by_role("button", name="Use this device’s draft").click()
+            expect(page.locator("#dhCloudStatus")).to_contain_text("Checklist synced.")
             # A damaged local envelope must not be interpreted as valid evidence.
             slot, envelope = page.evaluate("[evidence.slot,evidence.raw]")
             page.evaluate("k=>localStorage.setItem(k,'broken')",slot)
@@ -933,11 +980,37 @@ class HireFlows(unittest.TestCase):
             expect(page.locator("#dhMissing")).to_contain_text("Signed details changed")
             self.fill(page, dhTrainer="Synthetic trainer")
             expect(page.locator("#dhMissing")).to_contain_text("All checks complete")
+            # A plausible POST acknowledgement alone must never clear the signature.
+            page.evaluate("""() => {
+                const call = apiCall;
+                apiCall = (path, options) => {
+                    if(path.includes('/signed-handovers/') && options?.method==='POST'){
+                        apiCall = call;
+                        return {signedAt:new Date().toISOString(), record:{jobId:val('dhJob')}};
+                    }
+                    return call(path, options);
+                };
+            }""")
+            page.get_by_role("button", name="Record collection").click()
+            page.wait_for_function("!collectionBusy")
+            self.assertIn("Collection NOT confirmed", self.dialogs[-1])
+            self.assertTrue(page.evaluate("k=>localStorage.getItem(k)===evidence.raw && !!evidence.raw",slot))
+            expect(page.locator("#releaseStatus")).not_to_contain_text("recorded successfully")
         page.get_by_role("button", name="Record collection").click()
         expect(page.locator("#dhSummary")).to_contain_text("out")
         expect(page.locator("#releaseStatus")).to_contain_text("Collection recorded successfully")
         if cashier:
             self.assertIsNone(page.evaluate("k=>localStorage.getItem(k)",slot))
+            other, _ = self.open_staff_app(session="owner")
+            self.choose_handover(other, job_id)
+            expect(other.locator("#dhSummary")).to_contain_text("out")
+            other.get_by_role("button", name="2. Collection").click()
+            with other.expect_download() as download:
+                other.get_by_role("button", name="Download signed collection PDF").click()
+            data = download.value.path().read_bytes()
+            self.assertTrue(data.startswith(b"%PDF"))
+            self.assertIn("Synthetic hirer", self.command("pdf-text", pdf=base64.b64encode(data).decode()))
+            other.close()
         page.get_by_role("button", name="2. Collection").click()
         with page.expect_response(lambda r: r.url.endswith(f"/signed-handovers/{job_id}/send")) as sent:
             page.get_by_role("button", name="Email signed collection PDF").click()
