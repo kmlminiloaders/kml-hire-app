@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-const {default:worker} = process.env.KML_TEST_BUNDLE === "1"
+const {default:worker, CollectionLab} = process.env.KML_TEST_BUNDLE === "1"
   ? await import("../../.wrangler/ci/worker.js")
   : await import("../../src/worker.js");
 
@@ -57,7 +57,21 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
   throw Error("Outbound request blocked by the test fixture");
  };
 
+ const lab = new DatabaseSync(":memory:");
+ let labObject;
  const env = {
+  COLLECTION_LAB:{
+   idFromName:key=>key,
+   get(key){
+    assert.equal(key,"TEST-ONLY-67");
+    return labObject ??= new CollectionLab({storage:{sql:{
+     exec(query,...args){
+      const rows=lab.prepare(query).all(...args);
+      return {toArray:()=>rows};
+     }
+    }}});
+   }
+  },
   ...photoEnv,
   ...staffEnv,
   KML_SIGNED_PILOT:String(signedPilot), KML_PRIVATE_ONLY:"true",
@@ -109,6 +123,7 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
   setStaffRoles:roles => {env.KML_STAFF_ROLES=JSON.stringify(roles);},
   close(){
    globalThis.fetch=originalFetch;
+   lab.close();
    db.close();
   }
  };

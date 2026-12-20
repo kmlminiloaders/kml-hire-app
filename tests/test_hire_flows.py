@@ -35,7 +35,7 @@ class HireFlows(unittest.TestCase):
                 command.append("--locked")
         if self._testMethodName.startswith(("test_quote_first", "test_cashier_quote_")):
             command.append("--quote-first")
-        if self._testMethodName in ("test_owner_rehearsal", "test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
+        if self._testMethodName in ("test_collection_lab", "test_owner_rehearsal", "test_booking_and_finance_staff_have_separate_workspaces", "test_business_settings_sync_after_explicit_publication"):
             command.append("--scoped-staff")
         if self._testMethodName == "test_business_settings_sync_after_explicit_publication":
             command.append("--shared-settings")
@@ -260,6 +260,53 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
         self.assertEqual(page.reload().status, 200)
         self.wait_for_sync(page)
+
+    def test_collection_lab(self):
+        url = APP + "/collection-test/"
+        page, _ = self.new_page()
+        for session in ("none", "expired", "other"):
+            self.assertEqual(self.command("request", url=url, options={"session": session})["status"], 403)
+        for path in ("ledger", "invoices", "receipts", "signed-handovers/TEST-ONLY-67/send",
+                     "hire-drafts/another", "quotes"):
+            self.assertEqual(self.command("request", url=url+"api/"+path, options={
+                "method": "POST", "headers": {"Origin": APP}, "body": "{}"})["status"], 403)
+        page.goto(url)
+        expect(page.locator("#testBanner")).to_contain_text("TEST ONLY")
+        expect(page.locator("#dhSigner")).to_be_visible()
+        for field in ("dhTermsAgree", "dhConfirmed", "dhAgree"):
+            page.locator("#"+field).check()
+        expect(page.locator("#dhMissing")).to_contain_text("All checks complete")
+        pad = page.locator("#dhPad")
+        pad.scroll_into_view_if_needed()
+        rect = pad.bounding_box()
+        page.mouse.move(rect["x"]+20, rect["y"]+25)
+        page.mouse.down()
+        page.mouse.move(rect["x"]+95, rect["y"]+60, steps=6)
+        page.mouse.up()
+        page.get_by_role("button", name="Save progress", exact=True).click()
+        expect(page.locator("#dhEvidence")).to_contain_text("saved securely")
+        context = page.context
+        page.close()
+        page = context.new_page()
+        page.on("dialog", self.accept_dialog)
+        page.goto(url)
+        expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
+        for field in ("dhTermsAgree", "dhConfirmed", "dhAgree"):
+            expect(page.locator("#"+field)).to_be_checked()
+        page.get_by_role("button", name="Record collection").click()
+        expect(page.locator("#releaseStatus")).to_contain_text("Collection recorded successfully")
+        owner, _ = self.new_page(session="owner")
+        owner.goto(url)
+        expect(owner.locator("#dhSummary")).to_contain_text("out")
+        owner.get_by_role("button", name="2. Collection").click()
+        with owner.expect_download(timeout=8000) as download:
+            owner.get_by_role("button", name="Download signed collection PDF").click()
+        data = download.value.path().read_bytes()
+        document = self.command("pdf-text", pdf=base64.b64encode(data).decode())
+        self.assertIn("TEST ONLY - NO LEGAL EFFECT", document)
+        self.assertIn("Synthetic hirer", document)
+        self.assertEqual(self.json_api("/api/ledger")["record"]["jobs"], [])
+        self.assertEqual(self.command("outbox"), [])
 
     def test_owner_rehearsal(self):
         page, access = self.open_staff_app(session="owner")

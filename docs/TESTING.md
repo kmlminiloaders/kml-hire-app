@@ -2,6 +2,12 @@
 
 ## Physical testing register
 
+### Cloudflare two-phone test · deployed, physical verification pending
+
+[PR #69](https://github.com/kmlminiloaders/kml-hire-app/pull/69) passed [CI](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50603728455). [Release c9ebcf3](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50605035443) reported Worker 137b8d3f-f02a-4d75-b334-7dd6c58c63ca, CollectionLab binding and zero production rows read or written by schema setup. API healthy, Access redirects intact, direct Worker test route denied. No live staff map audit or authenticated device pass claimed.
+
+Two simulated identities verified save, close, restore, record and PDF retrieval. Additional packaged checks denied 12 out-of-scope writes and confirmed distinct browser keys, unchanged synthetic business ledger and empty outbox. Shared host and Worker, separate test SQLite storage. This replaces the owner-only test site for physical verification. Follow the [owner checklist](OWNER_CHECKLIST.md#collection-verification).
+
 ### Genuine collection · physical verification pending
 
 - Earlier staff phone attempt failed. The checklist remained after reopening but signature recovery and final recording were unconfirmed. A different device showed a conflict. Preserve existing evidence and leave missing signatures unverified.
