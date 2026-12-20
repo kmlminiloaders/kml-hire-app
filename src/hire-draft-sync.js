@@ -139,6 +139,10 @@ function createHireDraftSync({db, call, read, apply, active, hasSignature, store
   const s = state(id, stage);
   const remote = online.get(id);
   if (!s.conflict || remote?.stage !== stage) { schedule(0); return; }
+  if (!keepLocal && stage==='collection' && hasSignature()) {
+   show(id, 'Pending signing progress protected. Cannot replace this form with a cloud draft.', true);
+   return;
+  }
   if (keepLocal && !read(id, stage)) return;
   const message = keepLocal ? 'Replace the cloud draft with this device’s copy?' : 'Replace this device’s unfinished draft with the cloud copy? Any unsigned signature and acceptance will be cleared.';
   if (!confirm(message)) return;
