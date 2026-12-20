@@ -6,7 +6,8 @@
 
 - Earlier staff phone attempt failed. The checklist remained after reopening but signature recovery and final recording were unconfirmed. A different device showed a conflict. Preserve existing evidence and leave missing signatures unverified.
 - [PR #67](https://github.com/kmlminiloaders/kml-hire-app/pull/67) merged at f1992d5. [Automated verification](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50593772780) passed. Synthetic tests covered failed storage, offline save and reopen, delayed key with competing revision, expiry, tamper rejection, false confirmation, authenticated readback and PDF download on a second authorised browser.
-- Release pending preservation of dashboard-managed settings. See [#68](https://github.com/kmlminiloaders/kml-hire-app/pull/68).
+- [PR #68](https://github.com/kmlminiloaders/kml-hire-app/pull/68) preserved dashboard variables via keep_vars. [Main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50601412214) and [deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50601418690) passed at 4a787bf. Worker c7a230ef-8bc4-4a76-85b8-ecf1d2c8ff90. Schema setup read and wrote zero rows. Health passed. Private app, ledger and signing key redirected unauthenticated requests. Individual assignments and dashboard values have not been audited.
+- Isolated owner-private Site build ac091cb uses its own D1, synthetic Booking role, $0 fixture and TEST ONLY report. Local packaged Worker checks passed for signed readback and PDF generation. Ledger writes, document issuance, email and a different booking returned 403. No hosted browser or physical-device pass claimed.
 - Pending physical verification of Lucas’s access, signature recovery, recorded collection and signed PDF. Follow the [owner checklist](OWNER_CHECKLIST.md#collection-verification). No customer identifiers or images in this register.
 
 ### 20 December 2026 AWST · Owner rehearsal · PASS
