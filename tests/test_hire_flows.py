@@ -909,6 +909,7 @@ class HireFlows(unittest.TestCase):
             access["offline"] = False
             access["session"] = "expired"
             page.get_by_role("button", name="Record collection").click()
+            page.wait_for_function("!collectionBusy")
             expect(page.locator("#dhConnection")).to_contain_text("Reconnect")
             access["session"] = "valid"
             context = page.context
