@@ -110,3 +110,9 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - [ ] Confirm release and Cloudflare login on both phones. Each participant uses their own KML identity. Only explicitly assigned owner, booking or staff roles qualify. No shared credentials.
 - [ ] On the first phone check the yellow TEST ONLY banner, synthetic hirer and $0. Use a zigzag only. Save progress, wait for secure confirmation, close and reopen the same browser with the same account. Check the signature and three acknowledgements before recording once.
 - [ ] On the second phone open the test route after confirmation. Select 2. Collection and download the watermarked signed collection PDF. Confirm ink and details. Keep unrelated development paused pending the result.
+
+### Read-only Worker configuration check — pending approval
+
+- [x] Local synthetic metadata and failure tests passed with `node --test tests/verify-worker-bindings.test.mjs`.
+- [ ] After owner approval and merge, manually run **Verify KML Worker bindings (read only)** from main. Review the Actions summary comparing 137b8d3f, e69e92d9 and 88c0d03e. If deployed traffic has changed, stop and review the version history.
+- [ ] Confirm encrypted role and payment bindings, signing enabled and enforcement absent. A pass verifies metadata only. Keep enforcement on hold until the owner mapping and staff restrictions are verified separately. Never paste secret values into reports.
