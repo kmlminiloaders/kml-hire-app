@@ -76,6 +76,7 @@ test("an older wet invoice can retry with a fixed description and its receipt om
  const {pdf} = await (await staff(app,"/api/receipts/8/pdf")).json();
  const {pdf:download} = await (await staff(app,"/api/invoices/8/pdf")).json();
  const [invoiceEmail,receiptEmail] = app.outbox;
+ assert.doesNotMatch(invoiceEmail.text+invoiceEmail.html,/clean and refuel/);
  for (const message of app.outbox) assert.doesNotMatch(message.text + message.html, privateCosting);
  for (const document of [pdf,download,invoiceEmail.attachments[0].content,receiptEmail.attachments[0].content]) {
   const description = await pdfText(document);
