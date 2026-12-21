@@ -20,10 +20,11 @@ jobs:
           node <<'NODE'
           const {appendFileSync} = require('node:fs');
           const {CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token} = process.env;
-          const prefixes = ['137b8d3f','e69e92d9','88c0d03e'];
+          const release='d6333722-a9a4-4863-83f0-b5644b9cffce';
           const roles = 'KML_STAFF_ROLES', payments = 'KML_DRY_PAYMENT_STAFF';
           const pilot = 'KML_SIGNED_PILOT', enforcement = 'KML_STAFF_PERMISSIONS_ENABLED';
-          const fields = [roles, payments, pilot, enforcement];
+          const required = new Map([[roles,'encrypted'],[payments,'encrypted'],[pilot,'enabled'],
+            [enforcement,'enabled'],['KML_QUOTE_FIRST','enabled'],['DB','d1'],['COLLECTION_LAB','durable_object_namespace']]);
           const summary = line => appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + '\n');
           const check = ok => { if (!ok) throw new Error(); };
           let failure = 'Missing or invalid deployment credentials.';
@@ -46,17 +47,14 @@ jobs:
             const {deployments} = await get('deployments');
             failure = 'Deployment history missing, ambiguous or incomplete.';
             check(Array.isArray(deployments) && deployments.length);
-            const ids = new Set(deployments.flatMap(d => d.versions.map(v => v.version_id)));
-            const resolved = prefixes.map(prefix => {
-              const matches = [...ids].filter(id => typeof id === 'string' && id.startsWith(prefix));
-              check(matches.length === 1 && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(matches[0]));
-              return matches[0];
+            const resolved=deployments.slice(0,2).map(d=>{
+              check(d.id && d.versions.length===1 && d.versions[0].percentage===100);
+              const id=d.versions[0].version_id;
+              check(typeof id==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id));
+              return {deployment:d.id,id};
             });
-            const current = deployments[0];
-            failure = 'Expected 88c0d03e at 100% traffic. Check current deployment before proceeding.';
-            check(current.id && current.versions.length === 1 &&
-              current.versions[0].version_id === resolved[2] && current.versions[0].percentage === 100);
-            return {id:current.id, resolved};
+            check(resolved.length===2 && resolved[0].id===release && resolved[1].id==="1bf9e350-5e5f-410c-ac80-d8c1a76e20ec");
+            return resolved;
           }
 
           async function bindings(id) {
@@ -76,40 +74,39 @@ jobs:
             const b = map.get(name);
             if (!b) return 'absent';
             if (b.type === 'secret_text') return 'encrypted';
-            if (b.type !== 'plain_text') return 'other type';
-            if (name !== pilot && name !== enforcement) return 'plaintext';
+            if (b.type !== 'plain_text') return b.type;
+            if (![pilot,enforcement,'KML_QUOTE_FIRST'].includes(name)) return 'plaintext';
             return b.text === 'true' ? 'enabled' : b.text === 'false' ? 'disabled' : 'unknown';
           }
 
           async function verify() {
             check(/^[0-9a-f]{32}$/i.test(account) && token && !/\s/.test(token));
             const start = await deployment();
-            const maps = [];
-            for (const id of start.resolved) maps.push(await bindings(id));
-            const end = await deployment();
-            failure = 'Deployment changed during verification. Discard this run.';
-            check(JSON.stringify(start) === JSON.stringify(end));
-            const active = maps[2];
-            summary('## kml-hire-api · 88c0d03e at 100% traffic');
-            summary('| Binding | 137b8d3f | e69e92d9 | 88c0d03e |');
-            summary('|---|---|---|---|');
-            // Compare all names. Never insert arbitrary API strings or secret values into output.
-            const names = new Set([...fields,...maps.flatMap(m=>[...m.keys()])]);
-            let unexpected = false, hidden = 0;
-            for (const name of names) {
-              const types = maps.map(m=>m.get(name)?.type);
-              const changed = new Set(types).size > 1;
-              if (changed && !fields.includes(name)) unexpected = true;
-              if (!fields.includes(name) && !changed) continue;
-              const label = /^[A-Z][A-Z0-9_]{0,63}$/.test(name) ? name : 'Other binding '+(++hidden);
-              const cells = maps.map(m=>status(m,name));
-              summary('| `'+label+'` | '+cells.join(' | ')+' |');
+            const active=await bindings(start[0].id);
+            const previous=await bindings(start[1].id);
+            const end=await deployment();
+            failure='Deployment changed. Discard the result.';
+            check(JSON.stringify(start)===JSON.stringify(end));
+            summary('## kml-hire-api · PR 73 at 100% traffic');
+            let good=true;
+            for(const [name,expected] of required){
+              const ok=status(active,name)===expected;
+              summary(name+' — '+(ok?'PASS':'CHECK')+' (expected '+expected+')  ');
+              if(!ok)good=false;
             }
-            summary('Compared '+names.size+' names. Unchanged non-target bindings omitted. Encrypted contents and individual role assignments cannot be verified.');
-            failure = 'Review the comparison. Required bindings, flags or other binding changes need attention. Keep staff enforcement on hold.';
-            check(!unexpected && status(active,roles)==='encrypted' && status(active,payments)==='encrypted' &&
-              status(active,pilot)==='enabled' && !active.has(enforcement));
-            summary('Expected active binding checks passed. No authorisation to enable enforcement.');
+            let differences=0;
+            for(const name of new Set([...active.keys(),...previous.keys()])){
+              const a=active.get(name), b=previous.get(name);
+              if(!a || !b || a.type!==b.type || (a.type==='plain_text' &&
+                (typeof a.text!=='string'||a.text!==b.text)) ||
+                (a.type==='d1' && (!a.id||a.id!==b.id)) ||
+                (a.type==='durable_object_namespace' && (!a.class_name||a.class_name!==b.class_name))){
+                differences++;
+              }
+            }
+            summary('Changed binding count: '+differences+'. Secret contents and Access policies cannot be compared.');
+            failure='Release binding check failed. Review the protected settings before staff use.';
+            check(good && differences===0);
           }
           verify().catch(()=>{
             console.error(failure);
