@@ -115,3 +115,10 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
 - [x] Live staff screen showed booking · Can record payment · Customer signing enabled. No transaction attempted. Owner-only rehearsal denial tested in automation. No change to finance restrictions.
 - [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.
+
+### Hire usability release — review branch only
+
+- [x] Implemented Dry Hire invoice return reminders and itemised acceptance confirmations. Mandatory acceptance, operator declaration, unchanged terms and full induction remain in force.
+- [x] Implemented small-screen Quotes and Jobs layouts, large experience answers, live field highlighting, button-driven stage scrolling and WA calendar display. Date inputs, signed evidence and stored timestamps keep their formats.
+- [ ] Review CI and approve separately before merge or deployment. After release, check the mobile layouts, both email formats and stage transitions using synthetic fixtures only. No live email test authorised here.
+- [ ] Keep accepted quotes locked and Web Push inactive pending separate review. Preserve protected access, signed documents, payment limits, photos and backup settings.

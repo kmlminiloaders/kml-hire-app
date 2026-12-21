@@ -479,6 +479,13 @@ class HireFlows(unittest.TestCase):
         customer.goto(links[0])
         expect(customer.locator("#accept")).to_have_count(0)
         customer.goto(links[2])
+        disclosure = customer.locator("#quoteTerms")
+        expect(disclosure.locator("p")).to_be_hidden()
+        disclosure.locator("summary").click()
+        expect(disclosure.locator("p")).to_be_visible()
+        disclosure.locator("summary").click()
+        for choice in customer.locator("fieldset label").all():
+            self.assertGreaterEqual(choice.bounding_box()["height"], 48)
         expect(customer.locator("body")).to_contain_text("$125.00")
         customer.locator('input[name="name"]').fill(CUSTOMER)
         customer.locator('input[name="agree"]').check()
@@ -486,16 +493,26 @@ class HireFlows(unittest.TestCase):
         customer.locator('[name="experience"][value="yes"]').check()
         customer.get_by_role("button", name="Accept quote").click()
         expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
+        mail=self.command("outbox")[-1]
+        for version in ("text", "html"):
+            for detail in ("$125.00", "15 Jan 2030", "AWST", "full practical induction"):
+                self.assertIn(detail, mail[version])
         page.evaluate("refreshQuotes(true)")
         page.evaluate("refreshQuotes(true)")
         self.assertEqual(page.evaluate("window.tones"), 4)  # two preview notes and one two-note alert
         expect(page.locator("#quotesTable")).to_contain_text("Operator experience: yes")
+        for width in (320,390):
+            page.set_viewport_size({"width":width,"height":844})
+            self.assertTrue(page.locator("#quotesTable").evaluate("el=>el.scrollWidth<=el.clientWidth+1"))
+        expect(page.locator("#quotesTable")).to_contain_text("15 Jan 2030")
         self.wait_for_sync(page)
         [job] = self.json_api("/api/ledger")["record"]["jobs"]
         self.assertEqual(job["bondDueCents"], 12500)
         self.assertEqual((job["customer"], job["email"], job["total"], job["attachment"]), (CUSTOMER, EMAIL, 425, 145))
         self.assertEqual([x["name"] for x in job["attachmentSelection"]], ["Trencher", "150 mm auger"])
         self.go(page, "jobs")
+        self.assertTrue(page.locator("#jobsTable").evaluate("el=>el.scrollWidth<=el.clientWidth+1"))
+        expect(page.locator("#jobsTable")).to_contain_text("15 Jan 2030")
         page.locator("#jobsTable").get_by_role("button", name="Edit", exact=True).click()
         expect(page.locator("#jobTotal")).to_have_text("$425.00")
         self.fill(page, notes="Synthetic notes")
@@ -961,6 +978,10 @@ class HireFlows(unittest.TestCase):
         expect(page.locator("#dhMissing")).to_contain_text("Instructor name")
         self.fill(page, dhTrainer="Synthetic trainer", dhSigner="Synthetic hirer",
                   dhNotesOut="Synthetic collection notes")
+        page.locator("#dhTrainer").fill("")
+        expect(page.locator("#dhTrainer")).to_have_attribute("aria-invalid", "true")
+        page.locator("#dhTrainer").fill("Synthetic trainer")
+        expect(page.locator("#dhTrainer")).to_have_attribute("aria-invalid", "false")
         expect(page.locator("#dhSafety input")).to_have_count(34)
         for item in page.locator("#dhSafety input, #dhChecksOut input").all():
             item.check()
@@ -1114,9 +1135,12 @@ class HireFlows(unittest.TestCase):
         self.assertGreaterEqual(self.command("pdf-pages", pdf=collection_pdf["content"]), 1)
 
         page.get_by_role("button", name="3. Return").click()
+        self.assertEqual(page.evaluate("window.scrollY"), 0)
+        expect(page.locator("#dhEnd")).to_have_attribute("aria-invalid", "true")
         expect(page.get_by_role("button", name="Download return inspection PDF")).to_be_hidden()
         self.fill(page, dhBack="2026-12-08T10:00", dhEnd="140",
                   dhRefund="450", dhRetained="50", dhNotesBack="Synthetic return inspection")
+        expect(page.locator("#dhEnd")).to_have_attribute("aria-invalid", "false")
         page.locator('input[name="inspect-back-0"][value="OK"]').check()
         for item in page.locator("#dhChecksBack input").all():
             item.check()

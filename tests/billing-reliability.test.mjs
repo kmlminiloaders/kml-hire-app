@@ -31,6 +31,7 @@ test("retrying an issued dry hire invoice preserves the next invoice number and 
  assert.equal(app.outbox.length,2);
  assert.deepEqual([failed.providerStatus,delivered.providerStatus],[502,200]);
  assert.deepEqual(delivered.to,[email]);
+ for(const body of [delivered.text,delivered.html])assert.match(body,/clean and refuel as agreed at collection/);
  assert.match(delivered.text,/\$380\.00/);
  assert.match(delivered.text,/Pickup: .*0?9:15.*\nReturn due: .*0?9:15/);
  const [attachment]=delivered.attachments;
