@@ -1,5 +1,15 @@
 # KML release readiness audit
 
+## 21 December 2026 · PR 73 live
+
+[Release 7ed2696](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50785083522) passed [post-merge validation](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50785067468). The API responded normally. Anonymous management, signature rehearsal and both return tests redirected to Cloudflare Access. Database setup reported zero rows read and zero written. No customer records were opened for verification.
+
+[Metadata verification](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50786113537) compared Worker d6333722 at 100% traffic with 1bf9e350. No differences in binding names, types, text values, database ID or test object class. Staff enforcement, quote-first and signing remain enabled. Encrypted contents and individual Access policies were outside the comparison. No activation changes approved.
+
+See the [owner checklist](OWNER_CHECKLIST.md) for the current position. Physical returns are paused before Step 3. The following historical audit is retained for context.
+
+## Earlier audit
+
 **As of 9 December 2026.** The production baseline is PR #56, commit `e223e83`. Post-merge tests and live health passed. Signed-out requests to management routes redirected to sign-in. The public quote host returned 404 for those routes. The deployed Worker configuration is unchanged and reports no activation bindings. The latest scheduled backup was skipped. Staff enforcement, shared settings, backups, photo collection, real-customer signing, excess-hour review and correction requests remain gated. Account-level secret and variable settings require an authorised account holder to inspect directly. [Deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48281048899) · [Post-merge tests](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/48281017686)
 
 ## Completed, tested and deployed

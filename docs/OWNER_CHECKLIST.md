@@ -7,17 +7,18 @@
 - [x] Owner confirmed owner-only rehearsal and normal app access. An unassigned sign-in received the app denial. Staff member confirmed individual sign-in and restricted navigation.
 - [x] The staff phone saved the synthetic signature, closed, reopened, restored all three acknowledgements and recorded collection. The owner phone opened the watermarked signed PDF. Preserve this original $0 booking.
 - [x] PR #70 verified earlier binding metadata before staff enforcement changed. Its pinned workflow expects the old deployment and enforcement off. Do not revert current settings to rerun it.
-- [x] [PR 71 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775372642) and [main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775359307) passed. Unassigned account denied after release. Full binding comparison remains separate in PR 72.
+- [x] [PR 71 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775372642) and [main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775359307) passed. Unassigned account denied after release. [PR 72 read-only comparison](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50786113537) passed after release 73.
 - [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
 - [x] Live staff screen showed booking · Can record payment · Customer signing enabled. No transaction attempted. Owner-only rehearsal denial tested in automation. No change to finance restrictions.
 - [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.
 
-## [Hire usability PR 73](https://github.com/kmlminiloaders/kml-hire-app/pull/73) — approval pending
+## [Hire usability PR 73](https://github.com/kmlminiloaders/kml-hire-app/pull/73) — deployed
 
 - [x] Implemented Dry Hire invoice return reminders and itemised acceptance confirmations. Mandatory acceptance, operator declaration, unchanged terms and full induction remain in force.
 - [x] Implemented small-screen Quotes and Jobs layouts, large experience answers, live field highlighting, button-driven stage scrolling and WA calendar display. Date inputs, signed evidence and stored timestamps keep their formats.
 - [x] [First complete regression run](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50781804893) passed.
-- [ ] Review final CI and approve separately before merge or deployment. After release, check the mobile layouts, both email formats and stage transitions using synthetic fixtures only. No live email test authorised here.
+- [x] Owner approved PR 73. [Deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50785083522) and [post-merge tests](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50785067468) passed. Staff enforcement confirmed by metadata.
+- [ ] When convenient, check the mobile layouts, both email formats and stage transitions using synthetic fixtures only. No live email test authorised here.
 - [ ] Keep accepted quotes locked and Web Push inactive pending separate review. Preserve protected access, signed documents, payment limits, photos and backup settings.
 - [x] [Separate PR 74](https://github.com/kmlminiloaders/kml-hire-app/pull/74) has five passing prototype tests for schedule amendments and private acceptance alerts. No live integration. See the [prototype review notes](https://github.com/kmlminiloaders/kml-hire-app/blob/prototype/accepted-changes-alerts/prototypes/README.md).
 - [x] Synthetic checks passed locally with `node --test tests/hire-display.test.mjs tests/billing-reliability.test.mjs` and `python3 -B -m unittest discover -s tests -p test_hire_flows.py -k quote_first_revision -k cashier_quote_to_return`.
