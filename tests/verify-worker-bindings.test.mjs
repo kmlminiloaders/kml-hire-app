@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const yaml=readFileSync(new URL('../.github/workflows/verify-worker-bindings.yml',import.meta.url),'utf8');
 const script=yaml.split("node <<'NODE'\n")[1].split('\n          NODE')[0].replace(/^          /gm,'');
-const ids=['1bf9e350-5e5f-410c-ac80-d8c1a76e20ec','aaaa1234-aaaa-bbbb-cccc-123456789abc'];
+const ids=['d6333722-a9a4-4863-83f0-b5644b9cffce','1bf9e350-5e5f-410c-ac80-d8c1a76e20ec'];
 const sentinel='private-test-value';
 async function run(mutate=()=>{},status=200){
  const calls=[],output=[];

@@ -20,7 +20,7 @@ jobs:
           node <<'NODE'
           const {appendFileSync} = require('node:fs');
           const {CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token} = process.env;
-          const release='1bf9e350-5e5f-410c-ac80-d8c1a76e20ec';
+          const release='d6333722-a9a4-4863-83f0-b5644b9cffce';
           const roles = 'KML_STAFF_ROLES', payments = 'KML_DRY_PAYMENT_STAFF';
           const pilot = 'KML_SIGNED_PILOT', enforcement = 'KML_STAFF_PERMISSIONS_ENABLED';
           const required = new Map([[roles,'encrypted'],[payments,'encrypted'],[pilot,'enabled'],
@@ -53,7 +53,7 @@ jobs:
               check(typeof id==='string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id));
               return {deployment:d.id,id};
             });
-            check(resolved.length===2 && resolved[0].id===release && resolved[1].id!==release);
+            check(resolved.length===2 && resolved[0].id===release && resolved[1].id==="1bf9e350-5e5f-410c-ac80-d8c1a76e20ec");
             return resolved;
           }
 
@@ -87,7 +87,7 @@ jobs:
             const end=await deployment();
             failure='Deployment changed. Discard the result.';
             check(JSON.stringify(start)===JSON.stringify(end));
-            summary('## kml-hire-api · PR 71 at 100% traffic');
+            summary('## kml-hire-api · PR 73 at 100% traffic');
             let good=true;
             for(const [name,expected] of required){
               const ok=status(active,name)===expected;
