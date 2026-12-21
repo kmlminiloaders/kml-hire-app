@@ -104,15 +104,12 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
 - Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.
 
-### Cloudflare collection test — pending release and physical verification
+### Two-phone Dry Hire verification
 
-- [x] Two simulated Access identities on the test route. Booking saved and reopened test ink, Owner retrieved the watermarked PDF. Packaged Worker and isolated SQLite readback passed locally.
-- [ ] Confirm release and Cloudflare login on both phones. Each participant uses their own KML identity. Only explicitly assigned owner, booking or staff roles qualify. No shared credentials.
-- [ ] On the first phone check the yellow TEST ONLY banner, synthetic hirer and $0. Use a zigzag only. Save progress, wait for secure confirmation, close and reopen the same browser with the same account. Check the signature and three acknowledgements before recording once.
-- [ ] On the second phone open the test route after confirmation. Select 2. Collection and download the watermarked signed collection PDF. Confirm ink and details. Keep unrelated development paused pending the result.
-
-### Read-only Worker configuration check — pending approval
-
-- [x] Local synthetic metadata and failure tests passed with `node --test tests/verify-worker-bindings.test.mjs`.
-- [ ] After owner approval and merge, manually run **Verify KML Worker bindings (read only)** from main. Review the Actions summary comparing 137b8d3f, e69e92d9 and 88c0d03e. If deployed traffic has changed, stop and review the version history.
-- [ ] Confirm encrypted role and payment bindings, signing enabled and enforcement absent. A pass verifies metadata only. Keep enforcement on hold until the owner mapping and staff restrictions are verified separately. Never paste secret values into reports.
+- [x] Owner confirmed owner-only rehearsal and normal app access. An unassigned sign-in received the app denial. Staff member confirmed individual sign-in and restricted navigation.
+- [x] The staff phone saved the synthetic signature, closed, reopened, restored all three acknowledgements and recorded collection. The owner phone opened the watermarked signed PDF. Preserve this original $0 booking.
+- [x] PR #70 verified earlier binding metadata before staff enforcement changed. Its pinned workflow expects the old deployment and enforcement off. Do not revert current settings to rerun it.
+- [ ] Approve and deploy the return test routes after review. Confirm both phones see TEST ONLY and the same scenario. Use separate logins, test ink and synthetic notes only. Never edit a genuine job for this test.
+- [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
+- [ ] Verify staff cannot open owner rehearsal. Confirm the Dry Hire payment control separately without posting a payment. The lab uses Booking scope for everyone and cannot prove a live payment grant.
+- [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.

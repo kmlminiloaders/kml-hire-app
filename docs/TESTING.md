@@ -1,6 +1,25 @@
-# KML automated testing
+# KML testing
 
 GitHub Actions runs the Worker and Playwright suites on pull requests targeting `main` and on pushes to `main`. The test workflow needs repository read access and has no deployment step.
+
+## Consolidated Dry Hire testing register
+
+| Check | Physical result |
+| --- | --- |
+| Individual owner and staff authentication, restricted navigation, rejection of unassigned identity | Passed as reported by owner |
+| Original $0 collection, encrypted progress after browser restart, recording and independent owner PDF retrieval | Passed on two phones. Watermark and ink visible. Bullet rendering defect reported. |
+| Corrected agreement bullets and unchanged wording | Pending fresh PDF on phone |
+| Full and partial returns, condition, six checks, settlement, both PDF downloads | Pending on both phones |
+| Live staff payment grant and financial restrictions | Restricted navigation observed. Exact grant and server restrictions require separate confirmation. No real transactions. |
+
+Each new scenario has independent storage. Use the same path on both phones. Simulate the collection with a zigzag first. Each example starts at 100 hours with six hours included, $50 per excess hour and a simulated $500 bond. No money moves.
+
+| Test path | Return | Expected result |
+| --- | --- | --- |
+| /collection-test/full/ | 106 hours, clean, full fuel, no damage | Six hours used, zero excess. Refund $500, retain $0. |
+| /collection-test/partial/ | 108 hours, mark issue and describe damage. Enter cleaning $25, fuel $25, damage $50 and excess $100 in notes. | Eight hours used, two excess hours. Refund $300, retain $200 including excess once. |
+
+Check all eight return condition items, meter, return date, condition notes and all six checks. Reconcile refund plus retained to $500 before recording. Verify the saved return PDF on each phone shows TEST ONLY, the same details and $0 still held. Cleaning, fuel and damage are manually itemised notes. Only excess is calculated automatically. No posting to invoices, receipts or financial reports. Each return is final. Do not clear or reuse completed fixtures.
 
 ## Run locally
 
