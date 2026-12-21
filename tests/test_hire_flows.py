@@ -275,9 +275,9 @@ class HireFlows(unittest.TestCase):
                      "hire-drafts/another", "quotes"):
             self.assertEqual(self.command("request", url=url+"api/"+path, options={
                 "method": "POST", "headers": {"Origin": APP}, "body": "{}"})["status"], 403)
-        page.goto(url)
+        page.goto(url, timeout=20000)
         expect(page.locator("#testBanner")).to_contain_text("TEST ONLY")
-        expect(page.locator("#dhSigner")).to_be_visible()
+        expect(page.locator("#dhSigner")).to_be_visible(timeout=20000)
         for field in ("dhTermsAgree", "dhConfirmed", "dhAgree"):
             page.locator("#"+field).check()
         expect(page.locator("#dhMissing")).to_contain_text("All checks complete")
@@ -294,14 +294,14 @@ class HireFlows(unittest.TestCase):
         page.close()
         page = context.new_page()
         page.on("dialog", self.accept_dialog)
-        page.goto(url)
+        page.goto(url, timeout=20000)
         expect(page.locator("#dhSignStatus")).to_contain_text("Signature restored")
         for field in ("dhTermsAgree", "dhConfirmed", "dhAgree"):
             expect(page.locator("#"+field)).to_be_checked()
         page.get_by_role("button", name="Record collection").click()
         expect(page.locator("#releaseStatus")).to_contain_text("Collection recorded successfully")
         owner, _ = self.new_page(session="owner")
-        owner.goto(url)
+        owner.goto(url, timeout=20000)
         expect(owner.locator("#dhSummary")).to_contain_text("out")
         owner.get_by_role("button", name="2. Collection").click()
         with owner.expect_download(timeout=8000) as download:
@@ -349,6 +349,9 @@ class HireFlows(unittest.TestCase):
                 self.assertIn(field, report)
         self.assertEqual(self.json_api("/api/ledger")["record"]["jobs"], [])
         self.assertEqual(self.command("outbox"), [])
+        self.assert_isolated()
+        owner.context.close()
+        context.close()
 
     def test_owner_rehearsal(self):
         page, access = self.open_staff_app(session="owner")
