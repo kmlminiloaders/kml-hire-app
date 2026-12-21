@@ -104,12 +104,14 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
 - Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.
 
-### Two-phone Dry Hire verification
+### Two-phone Dry Hire verification — paused until owner and Lucas are together at home
+
+**Resume at Step 3, full refund.** Both phones should open https://app.kmlminiloaders.com.au/collection-test/full/ with individual sign-ins. Confirm TEST ONLY, full refund, synthetic hirer and simulated $500 before entering anything. This has not yet been confirmed. Do not repeat access setup, the $0 exercise or payment checks. After the full case use https://app.kmlminiloaders.com.au/collection-test/partial/. Preserve any existing progress. Never use a live booking or genuine signature.
 
 - [x] Owner confirmed owner-only rehearsal and normal app access. An unassigned sign-in received the app denial. Staff member confirmed individual sign-in and restricted navigation.
 - [x] The staff phone saved the synthetic signature, closed, reopened, restored all three acknowledgements and recorded collection. The owner phone opened the watermarked signed PDF. Preserve this original $0 booking.
 - [x] PR #70 verified earlier binding metadata before staff enforcement changed. Its pinned workflow expects the old deployment and enforcement off. Do not revert current settings to rerun it.
-- [ ] Approve and deploy the return test routes after review. Confirm both phones see TEST ONLY and the same scenario. Use separate logins, test ink and synthetic notes only. Never edit a genuine job for this test.
+- [x] [PR 71 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775372642) and [main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775359307) passed. Unassigned account denied after release. Full binding comparison remains separate in PR 72.
 - [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
-- [ ] Verify staff cannot open owner rehearsal. Confirm the Dry Hire payment control separately without posting a payment. The lab uses Booking scope for everyone and cannot prove a live payment grant.
+- [x] Live staff screen showed booking · Can record payment · Customer signing enabled. No transaction attempted. Owner-only rehearsal denial tested in automation. No change to finance restrictions.
 - [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.

@@ -9,8 +9,8 @@ GitHub Actions runs the Worker and Playwright suites on pull requests targeting 
 | Individual owner and staff authentication, restricted navigation, rejection of unassigned identity | Passed as reported by owner |
 | Original $0 collection, encrypted progress after browser restart, recording and independent owner PDF retrieval | Passed on two phones. Watermark and ink visible. Bullet rendering defect reported. |
 | Corrected agreement bullets and unchanged wording | Pending fresh PDF on phone |
-| Full and partial returns, condition, six checks, settlement, both PDF downloads | Pending on both phones |
-| Live staff payment grant and financial restrictions | Restricted navigation observed. Exact grant and server restrictions require separate confirmation. No real transactions. |
+| Full and partial returns, condition, six checks, settlement, both PDF downloads | Paused before Step 3 on both phones. See [resume instructions](OWNER_CHECKLIST.md). |
+| Live staff payment grant and financial restrictions | Staff phone confirmed restricted booking and Can record payment after PR 71. Server boundaries covered by synthetic tests. No production payment attempted. |
 
 Each new scenario has independent storage. Use the same path on both phones. Simulate the collection with a zigzag first. Each example starts at 100 hours with six hours included, $50 per excess hour and a simulated $500 bond. No money moves.
 
