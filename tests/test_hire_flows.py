@@ -262,7 +262,12 @@ class HireFlows(unittest.TestCase):
         self.wait_for_sync(page)
 
     def test_collection_lab(self):
-        url = APP + "/collection-test/"
+        for scenario in ("partial", "full", ""):
+            with self.subTest(scenario=scenario):
+                self.exercise_lab(scenario)
+
+    def exercise_lab(self, scenario):
+        url = APP + "/collection-test/" + (scenario + "/" if scenario else "")
         page, _ = self.new_page()
         for session in ("none", "expired", "other"):
             self.assertEqual(self.command("request", url=url, options={"session": session})["status"], 403)
@@ -305,6 +310,43 @@ class HireFlows(unittest.TestCase):
         document = self.command("pdf-text", pdf=base64.b64encode(data).decode())
         self.assertIn("TEST ONLY - NO LEGAL EFFECT", document)
         self.assertIn("Synthetic hirer", document)
+        self.assertIn("\x95 The hire period", document)  # Helvetica WinAnsi bullet
+        partial = scenario == "partial"
+        retained = 200 if partial else 0
+        refund = (500 if scenario else 0) - retained
+        notes = "Cleaning $25, fuel $25, damage $50, excess $100" if partial else "Clean and full"
+        page.get_by_role("button", name="3. Return").click()
+        self.fill(page, dhBack="2026-12-20T08:00", dhEnd="108" if partial else "106",
+                  dhRefund=str(refund), dhRetained=str(retained), dhNotesBack=notes)
+        conditions = page.locator('input[name^="inspect-back-"][value="OK"]')
+        expect(conditions).to_have_count(8)
+        for item in conditions.all():
+            item.check()
+        if partial:
+            page.locator('input[name="inspect-back-0"][value="Issue"]').check()
+            page.locator("#dhStage3 .inspectionNote").first.fill("Synthetic scratch")
+        for item in page.locator("#dhChecksBack input").all():
+            item.check()
+        expect(page.locator("#dhCloudStatus")).to_have_text("Draft saved to cloud.")
+        page.get_by_role("button", name="Record return").click()
+        expect(page.locator("#dhSummary")).to_contain_text("returned")
+        owner.reload()
+        for device in (owner, page):
+            expect(device.locator("#dhSummary")).to_contain_text("returned")
+            device.get_by_role("button", name="3. Return").click()
+            with device.expect_download(timeout=8000) as download:
+                device.get_by_role("button", name="Download return inspection PDF").click()
+            data = download.value.path().read_bytes()
+            report = self.command("pdf-text", pdf=base64.b64encode(data).decode())
+            self.assertEqual(report.count("Completed - "), 6)
+            self.assertIn(": Issue - Synthetic scratch" if partial else ": OK", report)
+            for field in ("TEST ONLY - NO LEGAL EFFECT", notes, "Trailer inspected",
+                          "Hours used: " + ("8" if partial else "6"),
+                          "Excess hours: " + ("2" if partial else "0"),
+                          "Proposed excess charge: $" + ("100" if partial else "0") + ".00",
+                          f"Bond refunded: ${refund}.00", f"Bond retained: ${retained}.00",
+                          "Balance still held: $0.00"):
+                self.assertIn(field, report)
         self.assertEqual(self.json_api("/api/ledger")["record"]["jobs"], [])
         self.assertEqual(self.command("outbox"), [])
 

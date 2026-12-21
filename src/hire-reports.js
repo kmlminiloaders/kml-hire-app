@@ -32,7 +32,7 @@ async function createReport(title,lab) {
    if (y < 55) nextPage();
    page.drawText(text, {x:35,y,size,font:face,color:heading ? teal : ink});
   };
-  const words = String(value ?? "").replace(/[^\x20-\x7E]/g,"?").split(/\s+/);
+  const words = String(value ?? "").replace(/[^\x20-\x7E•—–’‘“”]/g,"?").split(/\s+/);
   let text = "";
   for (const word of words) {
    for (const part of word.match(/.{1,65}/g) || [""]) {

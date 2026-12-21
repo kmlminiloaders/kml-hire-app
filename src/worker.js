@@ -148,11 +148,11 @@ async function invoicePDF(i,n,receipt=null,hireType){
  draw("www.kmlminiloaders.com.au | Kendenup, Western Australia",35,19,10,font,white);
  return doc.saveAsBase64();
 }
-import {labRoot,routeLab,isolatedDatabase,serveLab} from './collection-lab.js';
+import {labRoot,routeLab,serveLab} from './collection-lab.js';
 
 export class CollectionLab {
- constructor(ctx){this.db=isolatedDatabase(ctx.storage.sql)}
- async fetch(req){return serveLab(req,this.db,app,await verifyAccess(req))}
+ constructor(ctx){this.sql=ctx.storage.sql}
+ async fetch(req){return serveLab(req,this.sql,app,await verifyAccess(req))}
 }
 
 const app={

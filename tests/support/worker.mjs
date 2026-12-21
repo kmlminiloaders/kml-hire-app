@@ -57,14 +57,17 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
   throw Error("Outbound request blocked by the test fixture");
  };
 
- const lab = new DatabaseSync(":memory:");
- let labObject;
+ const labs = new Map();
  const env = {
   COLLECTION_LAB:{
    idFromName:key=>key,
    get(key){
-    assert.equal(key,"TEST-ONLY-67");
-    return labObject ??= new CollectionLab({storage:{sql:{
+    assert.match(key,/^TEST-ONLY-67(?:-full|-partial)?$/);
+    if(labs.has(key))return labs.get(key).object;
+    const lab=new DatabaseSync(":memory:");
+    const entry={lab};
+    labs.set(key,entry);
+    return entry.object = new CollectionLab({storage:{sql:{
      exec(query,...args){
       const rows=lab.prepare(query).all(...args);
       return {toArray:()=>rows};
@@ -123,7 +126,7 @@ export async function openWorker({beforeSigning,beforeBatch,seed,signedPilot=tru
   setStaffRoles:roles => {env.KML_STAFF_ROLES=JSON.stringify(roles);},
   close(){
    globalThis.fetch=originalFetch;
-   lab.close();
+   for(const {lab} of labs.values()) lab.close();
    db.close();
   }
  };
