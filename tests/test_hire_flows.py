@@ -491,6 +491,9 @@ class HireFlows(unittest.TestCase):
         customer.locator('input[name="agree"]').check()
         self.assertFalse(customer.locator("#accept").evaluate("e=>e.checkValidity()"))
         customer.locator('[name="experience"][value="yes"]').check()
+        customer.locator('input[name="agree"]').uncheck()
+        self.assertFalse(customer.locator("#accept").evaluate("e=>e.checkValidity()"))
+        customer.locator('input[name="agree"]').check()
         customer.get_by_role("button", name="Accept quote").click()
         expect(customer.locator("body")).to_contain_text("QUOTE ACCEPTED")
         mail=self.command("outbox")[-1]

@@ -106,7 +106,7 @@ function renderCustomerHistory(data){
  customerHistoryList('customerJobHistory',data.jobs,(item,job)=>{
   const invoice=job.invoice_number?' · Invoice INV-'+String(job.invoice_number).padStart(4,'0'):'';
   const receipt=job.receipt_number?' · Receipt RCT-'+String(job.receipt_number).padStart(4,'0'):'';
-  item.textContent=(job.date||'Date to be confirmed')+' · '+(job.type==='dry'?'Dry hire':'Wet hire')+' · '+money(job.total)+' · '+(job.paid?'Paid':'Unpaid')+invoice+receipt;
+  item.textContent=hireDay(job.date)+' · '+(job.type==='dry'?'Dry hire':'Wet hire')+' · '+money(job.total)+' · '+(job.paid?'Paid':'Unpaid')+invoice+receipt;
   const actions=document.createElement('div');actions.className='actions';
   const id=encodeURIComponent(job.id);
   if(job.invoice_number)actions.append(customerPdfButton('Invoice PDF','/api/invoices/'+job.invoice_number+'/pdf'));
@@ -116,7 +116,7 @@ function renderCustomerHistory(data){
   if(actions.childElementCount)item.append(actions);
  });
  customerHistoryList('customerQuoteHistory',data.quotes,(item,quote)=>{
-  item.textContent=quote.quote_number+' · '+(quote.job_date||quote.created_at.slice(0,10))+' · '+money(quote.total)+' · '+quoteStatusLabel(quote.status);
+  item.textContent=quote.quote_number+' · '+hireDay(quote.job_date||quote.created_at.slice(0,10))+' · '+money(quote.total)+' · '+quoteStatusLabel(quote.status);
   const actions=document.createElement('div');actions.className='actions';
   const link=document.createElement('a');link.className='btn small';link.textContent='Print quote';
   link.href='/api/quotes/'+encodeURIComponent(quote.id)+'/print';link.target='_blank';link.rel='noopener noreferrer';

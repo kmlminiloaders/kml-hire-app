@@ -1,6 +1,31 @@
 # KML owner checklist for when you return home
 
-PR #56 is live. Work through this order, starting with backups. Each production activation requires separate approval. Use the secure settings pages for credentials and keep private keys, customer information and exports out of Git and chat. [Current production status](PROJECT_STATUS.md)
+## Two-phone Dry Hire verification — paused until owner and Lucas are together at home
+
+**Resume at Step 3, full refund.** Both phones should open https://app.kmlminiloaders.com.au/collection-test/full/ with individual sign-ins. Confirm TEST ONLY, full refund, synthetic hirer and simulated $500 before entering anything. This has not yet been confirmed. Do not repeat access setup, the $0 exercise or payment checks. After the full case use https://app.kmlminiloaders.com.au/collection-test/partial/. Preserve any existing progress. Never use a live booking or genuine signature.
+
+- [x] Owner confirmed owner-only rehearsal and normal app access. An unassigned sign-in received the app denial. Staff member confirmed individual sign-in and restricted navigation.
+- [x] The staff phone saved the synthetic signature, closed, reopened, restored all three acknowledgements and recorded collection. The owner phone opened the watermarked signed PDF. Preserve this original $0 booking.
+- [x] PR #70 verified earlier binding metadata before staff enforcement changed. Its pinned workflow expects the old deployment and enforcement off. Do not revert current settings to rerun it.
+- [x] [PR 71 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775372642) and [main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775359307) passed. Unassigned account denied after release. Full binding comparison remains separate in PR 72.
+- [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
+- [x] Live staff screen showed booking · Can record payment · Customer signing enabled. No transaction attempted. Owner-only rehearsal denial tested in automation. No change to finance restrictions.
+- [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.
+
+## [Hire usability PR 73](https://github.com/kmlminiloaders/kml-hire-app/pull/73) — approval pending
+
+- [x] Implemented Dry Hire invoice return reminders and itemised acceptance confirmations. Mandatory acceptance, operator declaration, unchanged terms and full induction remain in force.
+- [x] Implemented small-screen Quotes and Jobs layouts, large experience answers, live field highlighting, button-driven stage scrolling and WA calendar display. Date inputs, signed evidence and stored timestamps keep their formats.
+- [x] [First complete regression run](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50781804893) passed.
+- [ ] Review final CI and approve separately before merge or deployment. After release, check the mobile layouts, both email formats and stage transitions using synthetic fixtures only. No live email test authorised here.
+- [ ] Keep accepted quotes locked and Web Push inactive pending separate review. Preserve protected access, signed documents, payment limits, photos and backup settings.
+- [x] [Separate PR 74](https://github.com/kmlminiloaders/kml-hire-app/pull/74) has five passing prototype tests for schedule amendments and private acceptance alerts. No live integration. See the [prototype review notes](https://github.com/kmlminiloaders/kml-hire-app/blob/prototype/accepted-changes-alerts/prototypes/README.md).
+- [x] Synthetic checks passed locally with `node --test tests/hire-display.test.mjs tests/billing-reliability.test.mjs` and `python3 -B -m unittest discover -s tests -p test_hire_flows.py -k quote_first_revision -k cashier_quote_to_return`.
+- [ ] After separate integration approval, verify renewed acceptance and duplicate-job prevention on synthetic records. Review notification opt-in, revocation and lock-screen privacy before any physical notification test.
+
+## Earlier release notes and deferred tasks
+
+Use the current status above for completed work. Earlier steps below are retained for reference. Backup activation, photo collection and shorter induction remain on hold. Each production activation requires separate approval. Keep private keys, customer information and exports out of Git and chat.
 
 ## 1. Set up production backups and verify recovery
 
@@ -103,22 +128,3 @@ The isolated rehearsal already covered role changes and revocation, phone and ta
 - Use a simulated booking in an isolated test environment. Complete the full induction and sign with test ink. Save progress and wait for explicit signature confirmation. Changing stage, checklist sync and the rehearsal do not confirm a signed collection.
 - Close and reopen with the same login, browser profile and phone. Verify the original ink, signer and all acknowledgements. If saving fails, keep the form open. If drafts conflict, preserve both and review before choosing a copy. Never clear storage to resolve a conflict.
 - Record collection once. If confirmation is uncertain, retrieve the saved record before retrying. Confirm the signed PDF opens from another authorised device and matches the booking, signer, signature and terms. Keep any previously missing evidence unverified.
-
-### Two-phone Dry Hire verification — paused until owner and Lucas are together at home
-
-**Resume at Step 3, full refund.** Both phones should open https://app.kmlminiloaders.com.au/collection-test/full/ with individual sign-ins. Confirm TEST ONLY, full refund, synthetic hirer and simulated $500 before entering anything. This has not yet been confirmed. Do not repeat access setup, the $0 exercise or payment checks. After the full case use https://app.kmlminiloaders.com.au/collection-test/partial/. Preserve any existing progress. Never use a live booking or genuine signature.
-
-- [x] Owner confirmed owner-only rehearsal and normal app access. An unassigned sign-in received the app denial. Staff member confirmed individual sign-in and restricted navigation.
-- [x] The staff phone saved the synthetic signature, closed, reopened, restored all three acknowledgements and recorded collection. The owner phone opened the watermarked signed PDF. Preserve this original $0 booking.
-- [x] PR #70 verified earlier binding metadata before staff enforcement changed. Its pinned workflow expects the old deployment and enforcement off. Do not revert current settings to rerun it.
-- [x] [PR 71 deployment](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775372642) and [main checks](https://github.com/kmlminiloaders/kml-hire-app/actions/runs/50775359307) passed. Unassigned account denied after release. Full binding comparison remains separate in PR 72.
-- [ ] Complete both [return cases](TESTING.md#consolidated-dry-hire-testing-register). Staff records each return once after review. Owner refreshes only after confirmation. Compare both downloaded reports and the original signed PDF.
-- [x] Live staff screen showed booking · Can record payment · Customer signing enabled. No transaction attempted. Owner-only rehearsal denial tested in automation. No change to finance restrictions.
-- [ ] Stop on a missing watermark, mismatch or draft conflict. Preserve evidence and report the screen and scenario without customer details.
-
-### Hire usability release — review branch only
-
-- [x] Implemented Dry Hire invoice return reminders and itemised acceptance confirmations. Mandatory acceptance, operator declaration, unchanged terms and full induction remain in force.
-- [x] Implemented small-screen Quotes and Jobs layouts, large experience answers, live field highlighting, button-driven stage scrolling and WA calendar display. Date inputs, signed evidence and stored timestamps keep their formats.
-- [ ] Review CI and approve separately before merge or deployment. After release, check the mobile layouts, both email formats and stage transitions using synthetic fixtures only. No live email test authorised here.
-- [ ] Keep accepted quotes locked and Web Push inactive pending separate review. Preserve protected access, signed documents, payment limits, photos and backup settings.

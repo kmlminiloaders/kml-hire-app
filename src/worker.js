@@ -610,7 +610,7 @@ if(!Array.isArray(x.attachmentSafety)||x.attachmentSafety.length>5||!dhAttachmen
      FROM quotes WHERE id=? AND status!='deleted'`).bind(savedQuotePrint[1]).first();
     if(!q)return html("<h1>Quote not found</h1>",404);
     return html(printQuoteDocument({quoteNumber:q.quote_number,customer:q.customer,email:q.email,phone:q.phone,
-     jobDate:q.job_date,hireType:q.hire_type,description:q.description,location:q.location,
+     jobDate:waDisplay(q.job_date),hireType:q.hire_type,description:q.description,location:q.location,
      items:JSON.parse(q.items_json||"[]"),total:q.total,notes:q.notes,terms:q.terms}));
    }
    if(path==="/api/quotes"&&req.method==="GET"){
