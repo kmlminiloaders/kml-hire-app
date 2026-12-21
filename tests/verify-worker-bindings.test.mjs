@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const yaml=readFileSync(new URL('../.github/workflows/verify-worker-bindings.yml',import.meta.url),'utf8');
 const script=yaml.split("node <<'NODE'\n")[1].split('\n          NODE')[0].replace(/^          /gm,'');
-const ids=['137b8d3f','e69e92d9','88c0d03e'].map(p=>p+'-aaaa-bbbb-cccc-123456789abc');
+const ids=['1bf9e350-5e5f-410c-ac80-d8c1a76e20ec','aaaa1234-aaaa-bbbb-cccc-123456789abc'];
 const sentinel='private-test-value';
 async function run(mutate=()=>{},status=200){
  const calls=[],output=[];
@@ -16,12 +16,16 @@ async function run(mutate=()=>{},status=200){
   calls.push({url,method:opts.method,redirect:opts.redirect});
   const id=url.split('/').at(-1);
   const bindings=[
-   {name:'DB',type:'d1'},
+   {name:'DB',type:'d1',id:sentinel},
    {name:'KML_STAFF_ROLES',type:'secret_text',text:sentinel},
    {name:'KML_SIGNED_PILOT',type:'plain_text',text:'true'},
-   ...(id===ids[2]?[{name:'KML_DRY_PAYMENT_STAFF',type:'secret_text',text:sentinel}]:[])
+   {name:'KML_DRY_PAYMENT_STAFF',type:'secret_text',text:sentinel},
+   {name:'KML_STAFF_PERMISSIONS_ENABLED',type:'plain_text',text:'true'},
+   {name:'KML_QUOTE_FIRST',type:'plain_text',text:'true'},
+   {name:'COLLECTION_LAB',type:'durable_object_namespace',class_name:'CollectionLab'},
+   {name:'OTHER',type:'plain_text',text:sentinel}
   ];
-  const result=id==='deployments'?{deployments:ids.map(v=>({id:v,versions:[{version_id:v,percentage:100}]})).reverse()}:{id,resources:{bindings}};
+  const result=id==='deployments'?{deployments:ids.map(v=>({id:v,versions:[{version_id:v,percentage:100}]}))}:{id,resources:{bindings}};
   mutate(result,calls.length);
   return {status,ok:status===200,json:async()=>({success:true,result,errors:[sentinel]})};
  };
@@ -40,24 +44,25 @@ test('manual only, main only, no checkout or deploy',()=>{
  assert.match(yaml,/github.ref == 'refs\/heads\/main'/);
  assert.doesNotMatch(yaml,/uses:|wrangler |workflow_call:|schedule:|push:|pull_request:/);
 });
-test('compares all three versions with redacted secrets and verifies traffic twice',async()=>{
+test('compares live and previous versions with redacted secrets and verifies traffic twice',async()=>{
  const r=await run();
  assert.equal(r.code,0);
- assert.equal(r.count,5);
- assert.match(r.report,/KML_DRY_PAYMENT_STAFF. \| absent \| absent \| encrypted/);
+ assert.equal(r.count,4);
+ assert.match(r.report,/KML_STAFF_PERMISSIONS_ENABLED — PASS/);
 });
-test('missing or incorrect bindings fail with no contents exposed',async()=>{
+test('rejects changes without exposing values',async()=>{
  for(const change of [
-  b=>b.splice(1,1), b=>b.pop(), b=>b[2].text=sentinel, b=>b[2].text='false',
-  b=>b[1].type='plain_text', b=>b.shift(), b=>b.push({name:'KML_STAFF_PERMISSIONS_ENABLED',type:'secret_text'})
- ])assert.equal((await run(r=>{if(r.id===ids[2])change(r.resources.bindings)})).code,1);
+  b=>b.splice(1,1), b=>b.pop(), b=>b[2].text=sentinel, b=>b[4].text='false',
+  b=>b[1].type='plain_text', b=>b.shift(), b=>b[0].id='changed', b=>b[7].text='changed',
+  b=>b[6].class_name='changed', b=>b.push({name:'KML_STAFF_PERMISSIONS_ENABLED',type:'secret_text'})
+ ])assert.equal((await run(r=>{if(r.id===ids[0])change(r.resources.bindings)})).code,1);
 });
-test('fails closed on split traffic, incomplete history, ambiguous prefixes, changed deployments or denial',async()=>{
+test('fails closed on split traffic, incomplete history, wrong release, changed deployments or denial',async()=>{
  for(const mutate of [
   d=>d.versions[0].percentage=50,
   (d,ds)=>ds.pop(),
-  (d,ds)=>ds.push({versions:[{version_id:ids[0].replace('aaaa','abcd')}]}),
-  (d,ds,n)=>{if(n===5)d.id='changed'}
+  d=>d.versions[0].version_id=ids[1],
+  (d,ds,n)=>{if(n===4)d.id='changed'}
  ])assert.equal((await run((r,n)=>{if(r.deployments)mutate(r.deployments[0],r.deployments,n)})).code,1);
  assert.equal((await run(undefined,403)).code,1);
 });
